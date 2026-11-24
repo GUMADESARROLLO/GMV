@@ -139,6 +139,37 @@
             android:name=".activities.SolicitudesActivity"
             android:exported="false"
             android:theme="@style/Theme.GMV" />
+        <!-- Widget de pantalla de inicio: promociones del día -->
+        <receiver
+            android:name=".widget.PromocionesWidget"
+            android:exported="false"
+            android:label="@string/widget_promociones_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/promociones_widget_info" />
+        </receiver>
+
+        <!-- Widget de pantalla de inicio: Mi día (pedidos, facturas y avance del mes) -->
+        <receiver
+            android:name=".widget.ResumenDiaWidget"
+            android:exported="false"
+            android:label="@string/widget_resumen_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/resumen_dia_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".widget.PromocionesWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
     </application>
 
 </manifest>

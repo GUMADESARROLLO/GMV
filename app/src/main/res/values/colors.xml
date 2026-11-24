@@ -20,9 +20,15 @@
     <color name="umk_line">#DDE3EE</color>
     <color name="umk_danger">#C42B3A</color>
     <color name="umk_danger_tint">#FDECEE</color>
+    <!-- Velos para texto sobre imagen (widget de promociones) -->
+    <color name="umk_velo_fuerte">#E61B2766</color>
+    <color name="umk_velo_medio">#661B2766</color>
+    <color name="umk_velo_pastilla">#59000000</color>
     <!-- Acción de pedido / éxito: texto blanco encima 5.4:1 (AA) -->
     <color name="umk_success">#1F7A4A</color>
     <color name="umk_success_tint">#E3F4EA</color>
+    <!-- Verde para fondos oscuros (widget Mi día): 6.9:1 sobre navy -->
+    <color name="umk_success_claro">#4ADE80</color>
     <color name="seed">@color/umk_royal</color>
 
     <!-- Primary -->

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Mi día" (compacto, 4×1): % de la meta del mes a la izquierda; pedidos y facturas
+     de HOY a la derecha. Sin gráficas. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_oscuro"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:id="@+id/lyt_resumen_contenido"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="40dp"
+        android:paddingBottom="6dp">
+
+        <!-- % de la meta del mes -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:minWidth="84dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_resumen_pct"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/archivo"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="-0.02"
+                android:text="0%"
+                android:textColor="@color/umk_paper"
+                android:textFontWeight="800"
+                android:textSize="34sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/archivo"
+                android:text="meta del mes"
+                android:textColor="@color/umk_on_royal_soft"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- Separador vertical -->
+        <FrameLayout
+            android:layout_width="1dp"
+            android:layout_height="40dp"
+            android:layout_marginHorizontal="14dp"
+            android:background="@color/umk_velo_pastilla" />
+
+        <!-- Hoy -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- Fecha de los datos: "HOY · LUN 24 NOV" -->
+            <TextView
+                android:id="@+id/tv_resumen_fecha"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="2dp"
+                android:fontFamily="@font/archivo"
+                android:letterSpacing="0.06"
+                android:maxLines="1"
+                android:text="HOY"
+                android:textColor="@color/umk_cyan"
+                android:textFontWeight="800"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_resumen_pedidos"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/archivo"
+                    android:maxLines="1"
+                    android:text="0 pedidos"
+                    android:textColor="@color/umk_on_royal_soft"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/tv_resumen_pedidos_monto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/archivo"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="C$ 0.00"
+                    android:textColor="@color/umk_paper"
+                    android:textFontWeight="700"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tv_resumen_facturas"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/archivo"
+                    android:maxLines="1"
+                    android:text="0 facturas"
+                    android:textColor="@color/umk_on_royal_soft"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/tv_resumen_facturas_monto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/archivo"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="C$ 0.00"
+                    android:textColor="@color/umk_paper"
+                    android:textFontWeight="700"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Refrescar -->
+    <FrameLayout
+        android:id="@+id/btn_resumen_refrescar"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|end"
+        android:contentDescription="Actualizar">
+
+        <ImageView
+            android:id="@+id/iv_resumen_refrescar"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_widget_pastilla"
+            android:importantForAccessibility="no"
+            android:padding="5dp"
+            android:src="@drawable/ic_refresh" />
+
+        <ProgressBar
+            android:id="@+id/pb_resumen_refrescar"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/umk_paper"
+            android:padding="4dp"
+            android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

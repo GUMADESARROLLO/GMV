@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pastilla translúcida para el contador "2/6" sobre la foto -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/umk_velo_pastilla" />
+    <corners android:radius="999dp" />
+</shape>

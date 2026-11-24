@@ -173,4 +173,8 @@
     <string name="medical_ultimas_visitas">Últimas visitas</string>
     <string name="medical_informacion">Información</string>
     <string name="action_baja">Solicitar baja</string>
+    <string name="widget_promociones_nombre">Promociones Unimark</string>
+    <string name="widget_promociones_descripcion">Promociones del día que rotan en tu pantalla de inicio</string>
+    <string name="widget_resumen_nombre">Mi día · GMV</string>
+    <string name="widget_resumen_descripcion">Pedidos y facturas de hoy, y avance del mes</string>
 </resources>

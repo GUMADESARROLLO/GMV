@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una promoción del carrusel: la foto ocupa todo el widget (se adapta a cualquier tamaño),
+     un velo azul marino de abajo hacia arriba da contraste y el texto va en blanco abajo. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lyt_promo_item"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/iv_promo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_widget_sin_imagen"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_widget_velo" />
+
+    <!-- Contador arriba a la derecha -->
+    <TextView
+        android:id="@+id/tv_promo_posicion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="10dp"
+        android:background="@drawable/bg_widget_pastilla"
+        android:fontFamily="@font/archivo"
+        android:fontFeatureSettings="tnum"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="2dp"
+        android:text="1/1"
+        android:textColor="@color/umk_paper"
+        android:textFontWeight="700"
+        android:textSize="11sp" />
+
+    <!-- Texto abajo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/archivo"
+            android:letterSpacing="0.08"
+            android:text="PROMOCIÓN"
+            android:textColor="@color/umk_cyan"
+            android:textFontWeight="800"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tv_promo_titulo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/archivo"
+            android:maxLines="2"
+            android:shadowColor="@color/umk_velo_pastilla"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:text="Promoción"
+            android:textColor="@color/umk_paper"
+            android:textFontWeight="800"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tv_promo_descripcion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/archivo"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="@color/umk_on_royal_soft"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_promo_vigencia"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/archivo"
+            android:text="Solo hoy"
+            android:textColor="@color/umk_paper"
+            android:textFontWeight="600"
+            android:textSize="12sp" />
+    </LinearLayout>
+</FrameLayout>

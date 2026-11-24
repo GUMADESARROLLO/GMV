@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Radio del widget: en Android 12+ se usa el del sistema (values-v31) para verse nativo -->
+    <dimen name="widget_radio">20dp</dimen>
+    <dimen name="widget_radio_interno">12dp</dimen>
+</resources>

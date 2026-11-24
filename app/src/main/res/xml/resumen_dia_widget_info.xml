@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Mi día". La actualización la hace WorkManager cada hora (updatePeriodMillis=0). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_resumen_descripcion"
+    android:initialLayout="@layout/widget_resumen_dia"
+    android:minWidth="250dp"
+    android:minHeight="60dp"
+    android:minResizeWidth="200dp"
+    android:minResizeHeight="60dp"
+    android:previewLayout="@layout/widget_resumen_dia"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

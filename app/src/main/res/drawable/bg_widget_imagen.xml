@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marco de la imagen del producto en el widget (radio interno del sistema) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/umk_mist" />
+    <corners android:radius="@dimen/widget_radio_interno" />
+</shape>
