@@ -13,6 +13,18 @@ interface CartDao {
     @Query("SELECT * FROM carts WHERE clienteCodigo = :codigo")
     suspend fun getActiveCart(codigo: String): CartEntity?
 
+    /**
+     * Carritos con al menos un artículo, con cantidad de líneas y total, en una sola consulta
+     * (para marcar los clientes con carrito pendiente en la lista sin recorrer carrito por carrito).
+     */
+    @Query(
+        "SELECT c.clienteCodigo AS clienteCodigo, c.fechaCreacion AS fechaCreacion, " +
+            "COUNT(i.id) AS articulos, COALESCE(SUM(i.lineaSubtotal), 0) AS total " +
+            "FROM carts c INNER JOIN cart_items i ON i.cartId = c.id " +
+            "GROUP BY c.id ORDER BY c.fechaCreacion DESC"
+    )
+    suspend fun resumenCarritos(): List<ResumenCarrito>
+
     @Query("SELECT * FROM carts WHERE id = :id")
     suspend fun getCartById(id: Long): CartEntity?
 

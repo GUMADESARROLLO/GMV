@@ -24,8 +24,13 @@ import java.util.Locale
 
 class ClientesAdapter(
     private val items: List<ItemCliente>,
-    private val context: Context
+    private val context: Context,
+    /** Carritos pendientes por código de cliente (vacío = ninguno). */
+    private val carritos: Map<String, com.unimarksa.gmv.data.local.ResumenCarrito> = emptyMap()
 ) : RecyclerView.Adapter<ClientesAdapter.ViewHolder>() {
+
+    // Un solo formateador para toda la lista (antes se creaba uno nuevo por cada monto de cada fila)
+    private val formato = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val card: CardView = view as CardView
@@ -41,6 +46,7 @@ class ClientesAdapter(
         val btnVerificacion: ImageView = view.findViewById(R.id.btn_verificacion)
         val tvCodigo: TextView = view.findViewById(R.id.id_cliente_codigo)
         val lytParent: LinearLayout = view.findViewById(R.id.lyt_parent)
+        val tvCarrito: TextView = view.findViewById(R.id.tv_carrito_cliente)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -67,6 +73,16 @@ class ClientesAdapter(
             holder.lytParent.background = null
         }
 
+        val carrito = carritos[item.codCliente]
+        if (carrito != null) {
+            holder.tvCarrito.text = "${carrito.articulos} art. · C$ ${formato.format(carrito.total)} · ${antiguedad(carrito.fechaCreacion)}"
+            holder.tvCarrito.contentDescription =
+                "Carrito pendiente con ${carrito.articulos} artículos, C$ ${formato.format(carrito.total)}, ${antiguedad(carrito.fechaCreacion)}"
+            holder.tvCarrito.visibility = View.VISIBLE
+        } else {
+            holder.tvCarrito.visibility = View.GONE
+        }
+
         holder.itemView.setOnClickListener {
             val intent = Intent(context, ClienteDetailActivity::class.java)
             intent.putExtra("cliente", item)
@@ -79,9 +95,25 @@ class ClientesAdapter(
     private fun formatNumero(valor: String): String {
         return try {
             val num = valor.replace(",", "").toDouble()
-            DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US)).format(num)
+            formato.format(num)
         } catch (_: NumberFormatException) {
             valor
+        }
+    }
+
+    /** "hoy", "ayer" o "hace N días" según la fecha de creación del carrito. */
+    private fun antiguedad(millis: Long): String {
+        val dias = -com.unimarksa.gmv.tools.FechasRango.diasDesdeHoy(
+            java.util.Calendar.getInstance().apply {
+                timeInMillis = millis
+                set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            }.time
+        )
+        return when {
+            dias <= 0 -> "hoy"
+            dias == 1 -> "ayer"
+            else -> "hace $dias días"
         }
     }
 

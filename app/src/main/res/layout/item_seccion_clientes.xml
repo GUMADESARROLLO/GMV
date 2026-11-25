@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Encabezado de sección en la lista de clientes ("Con carrito pendiente", "Todos los clientes") -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tv_seccion"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:accessibilityHeading="true"
+    android:letterSpacing="0.06"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="4dp"
+    android:text="SECCIÓN"
+    android:textColor="@color/umk_ink_soft"
+    android:textFontWeight="800"
+    android:textSize="12sp" />

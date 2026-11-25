@@ -99,6 +99,28 @@
                             android:text="DETALLE: KM 11 CARRETERA NUEVA A LEON, EMPALME DE LA CUESTA EL PLOMO 100 MTS AL O (PRADEXSA) BODEGA 1, MANAGUA."
                             android:textSize="12sp" />
 
+                        <!-- Carrito pendiente: artículos · total · antigüedad (solo si el cliente tiene carrito) -->
+                        <TextView
+                            android:id="@+id/tv_carrito_cliente"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_chip_pill"
+                            android:backgroundTint="@color/umk_cyan_tint"
+                            android:drawableStart="@drawable/ic_cart_black"
+                            android:drawablePadding="6dp"
+                            android:drawableTint="@color/umk_cyan_ink"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="center_vertical"
+                            android:maxLines="1"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:text="3 art. · C$ 0.00 · hoy"
+                            android:textColor="@color/umk_cyan_ink"
+                            android:textFontWeight="700"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
                     </LinearLayout>
                     <LinearLayout
                         android:visibility="gone"
