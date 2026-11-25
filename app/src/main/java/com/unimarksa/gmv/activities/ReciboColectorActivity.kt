@@ -45,6 +45,8 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
     private val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private var progressDialog: Dialog? = null
+    /** Observaciones del recibo (se editan en una hoja aparte, igual que las notas del pedido) */
+    private var observaciones: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -239,6 +241,8 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
     }
 
     private fun setupListeners() {
+        binding.rowObservaciones.setOnClickListener { abrirObservaciones() }
+        pintarObservaciones()
         binding.btnEdit.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Cancelar recibo")
@@ -297,7 +301,7 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
                 reciboNumero = receiptNumber,
                 pagos = PagoManager.pagos,
                 total = PagoManager.totalRecibido,
-                observaciones = binding.etObservaciones.text.toString(),
+                observaciones = observaciones,
                 onResult = { serverResponse ->
                     when {
                         serverResponse == "Nuevo" -> {
@@ -326,5 +330,48 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
                 }
             )
         }
+    }
+
+    /** Hoja para escribir las observaciones: el campo queda siempre visible sobre el teclado. */
+    private fun abrirObservaciones() {
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.bottom_sheet_notas, null)
+        view.findViewById<TextView>(R.id.tv_notas_titulo).text = "Observaciones"
+        view.findViewById<TextView>(R.id.tv_notas_ayuda).text = "Una nota para este recibo (opcional)"
+        view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.lyt_notas).counterMaxLength = 250
+        val et = view.findViewById<EditText>(R.id.et_notas)
+        et.filters = arrayOf(android.text.InputFilter.LengthFilter(250))
+        et.hint = "Ej.: pagó con cheque, entregado en recepción"
+        et.setText(observaciones)
+        et.setSelection(et.text.length)
+
+        fun guardar() {
+            observaciones = et.text.toString().trim()
+            pintarObservaciones()
+        }
+        view.findViewById<View>(R.id.btn_notas_listo).setOnClickListener { guardar(); sheet.dismiss() }
+        // Cerrar deslizando o tocando fuera también guarda (no se pierde lo escrito)
+        sheet.setOnDismissListener { guardar() }
+
+        sheet.setContentView(view)
+        sheet.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.setOnShowListener {
+            et.requestFocus()
+            (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(et, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+        sheet.show()
+    }
+
+    /** Muestra las observaciones en la fila (o el texto de ayuda si están vacías). */
+    private fun pintarObservaciones() {
+        val hay = observaciones.isNotBlank()
+        binding.tvObservaciones.text = if (hay) observaciones else "Una nota para este recibo (opcional)"
+        binding.tvObservaciones.setTextColor(ContextCompat.getColor(this, if (hay) R.color.umk_ink else R.color.umk_ink_muted))
+        binding.tvObservacionesAccion.text = if (hay) "Editar" else "Agregar"
+        binding.rowObservaciones.contentDescription =
+            if (hay) "Observaciones del recibo: $observaciones. Editar" else "Agregar observaciones del recibo"
     }
 }

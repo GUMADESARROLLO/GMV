@@ -269,38 +269,73 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <!-- Observaciones -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Observaciones"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
-                android:textSize="17sp" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/lyt_observaciones"
-                style="@style/Widget.GMV.TextInput"
+            <!-- Observaciones: fila tocable; se escriben en una hoja aparte (siempre visible sobre el teclado) -->
+            <LinearLayout
+                android:id="@+id/row_observaciones"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:counterEnabled="true"
-                app:counterMaxLength="250"
-                app:hintEnabled="false">
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_tarjeta_perfil"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:minHeight="64dp"
+                android:orientation="vertical"
+                android:padding="14dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_observaciones"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top|start"
-                    android:hint="Escribe una nota para este recibo (opcional)"
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:maxLength="250"
-                    android:minLines="3"
-                    android:textColor="@color/umk_ink"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_icono_tile"
+                        android:backgroundTint="@color/umk_royal_tint"
+                        android:importantForAccessibility="no"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_message"
+                        app:tint="@color/umk_royal" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="Observaciones"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="700"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tv_observaciones_accion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Agregar"
+                        android:textColor="@color/umk_royal"
+                        android:textFontWeight="700"
+                        android:textSize="14sp" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/umk_royal" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_observaciones"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingMultiplier="1.2"
+                    android:text="Una nota para este recibo (opcional)"
+                    android:textColor="@color/umk_ink_muted"
                     android:textSize="15sp" />
-            </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
