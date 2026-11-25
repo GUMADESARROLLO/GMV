@@ -22,7 +22,8 @@ import kotlin.coroutines.resume
 
 /**
  * Llena el widget "Mi día":
- *  - Pedidos de hoy (get_ordenes) y su monto.
+ *  - Pedidos de hoy y su monto: de la base local (Room), igual que la pantalla Órdenes.
+ *    El backend no implementa get_ordenes ("No method found!"), por eso no se piden al API.
  *  - Facturas de hoy (reporte de facturación con desde = hasta = hoy) y su monto.
  *  - % de la meta de ventas del mes (stat_ruta).
  * Las consultas van en paralelo; si alguna falla se conserva el último dato bueno de ese bloque.
@@ -43,16 +44,27 @@ class ResumenDiaWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             val mes = hoy.get(Calendar.MONTH) + 1
             val anno = hoy.get(Calendar.YEAR)
 
-            val (pedidos, facturas, ventas) = coroutineScope {
-                val p = async { llamar<List<com.unimarksa.gmv.models.ItemPedidoCliente>> { ok, err -> ApiService.fetchOrdenes(ok, err) } }
+            // Pedidos de hoy hechos en este teléfono (enviados y pendientes)
+            val inicioHoy = FechasRango.hoySinHora()
+            val pedidos = runCatching {
+                com.unimarksa.gmv.data.local.AppDatabase.getInstance(ctx).orderDao()
+                    .getOrdersEntre(inicioHoy, inicioHoy + 86_400_000L)
+            }.getOrNull()
+
+            val (facturas, ventas) = coroutineScope {
                 val f = async { llamar<List<com.unimarksa.gmv.models.ItemReporteFactura>> { ok, err -> ApiService.fetchReporteFacturacion(hoyIso, hoyIso, ok, err) } }
                 val v = async { llamar<com.unimarksa.gmv.models.ItemStatVenta> { ok, err -> ApiService.fetchStatRuta(mes, anno, ok, err) } }
-                Triple(p.await(), f.await(), v.await())
+                Pair(f.await(), v.await())
             }
 
-            if (pedidos == null && facturas == null && ventas == null) {
+            if (facturas == null && ventas == null) {
                 // Nada respondió: sin conexión (se conservan los números anteriores para mostrarlos atenuados)
-                ResumenDiaRepositorio.guardar(ctx, anterior.copy(estado = ResumenDiaRepositorio.Estado.SIN_CONEXION))
+                // (los pedidos son locales: esos sí se actualizan aunque no haya red)
+                ResumenDiaRepositorio.guardar(ctx, anterior.copy(
+                    estado = ResumenDiaRepositorio.Estado.SIN_CONEXION,
+                    pedidosHoy = pedidos?.size ?: anterior.pedidosHoy,
+                    montoPedidosHoy = pedidos?.sumOf { it.total } ?: anterior.montoPedidosHoy
+                ))
                 return Result.success()
             }
 
@@ -61,8 +73,7 @@ class ResumenDiaWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             var d = anterior.copy(estado = ResumenDiaRepositorio.Estado.OK, actualizado = System.currentTimeMillis())
 
             pedidos?.let { lista ->
-                val deHoy = lista.filter { FechasRango.isoDe(it.fecha) == hoyIso }
-                d = d.copy(pedidosHoy = deHoy.size, montoPedidosHoy = deHoy.sumOf { monto(it.monto) })
+                d = d.copy(pedidosHoy = lista.size, montoPedidosHoy = lista.sumOf { it.total })
             }
             facturas?.let { lista ->
                 val deHoy = lista.filter { FechasRango.isoDe(it.fecha)?.let { f -> f == hoyIso } ?: true }

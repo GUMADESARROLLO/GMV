@@ -16,6 +16,10 @@ interface OrderDao {
     @Query("SELECT * FROM orders ORDER BY fechaCreacion DESC")
     suspend fun getAllOrders(): List<OrderEntity>
 
+    /** Pedidos creados en el teléfono dentro de [desde, hasta) (millis). */
+    @Query("SELECT * FROM orders WHERE fechaCreacion >= :desde AND fechaCreacion < :hasta")
+    suspend fun getOrdersEntre(desde: Long, hasta: Long): List<OrderEntity>
+
     @Query("SELECT * FROM orders WHERE id = :id")
     suspend fun getOrderById(id: Long): OrderEntity?
 
