@@ -34,7 +34,7 @@ class CartActivity : AppCompatActivity() {
         binding = ActivityCartBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        BarrasSistema.aplicar(this, R.color.umk_paper)
+        BarrasSistema.aplicar(this, R.color.umk_mist)
 
         setupToolbar()
         setupRecyclerView()
@@ -49,10 +49,6 @@ class CartActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         adapter = CartAdapter(
             items = CartManager.currentItems.toMutableList(),
-            onQuantityChanged = { item, newQty ->
-                CartManager.updateQuantity(item.producto.codArticulo, newQty, item.selectedBonificado)
-                updateSummary()
-            },
             onDelete = { item ->
                 CartManager.remove(item.producto.codArticulo, item.selectedBonificado)
                 Snackbar.make(binding.root, "${item.producto.nombre} eliminado", Snackbar.LENGTH_SHORT)
@@ -118,6 +114,10 @@ class CartActivity : AppCompatActivity() {
         val isEmpty = CartManager.currentItems.isEmpty()
         val count = CartManager.currentItems.size
         binding.tvCartTitle.text = if (count > 0) "Carrito ($count)" else "Carrito"
+        // Cliente del carrito bajo el título: evita armar un pedido para el cliente equivocado
+        val cliente = CartManager.currentCliente
+        binding.tvCartCliente.text = cliente?.let { "${it.codCliente} · ${it.nombre}" }.orEmpty()
+        binding.tvCartCliente.visibility = if (cliente != null) View.VISIBLE else View.GONE
         binding.lytEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
         binding.rvCart.visibility = if (isEmpty) View.GONE else View.VISIBLE
         binding.lytSummary.visibility = if (isEmpty) View.GONE else View.VISIBLE

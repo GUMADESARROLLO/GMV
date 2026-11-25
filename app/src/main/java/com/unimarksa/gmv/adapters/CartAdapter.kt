@@ -16,7 +16,6 @@ import java.util.Locale
 
 class CartAdapter(
     val items: MutableList<ItemCarrito>,
-    private val onQuantityChanged: (ItemCarrito, Double) -> Unit,
     private val onDelete: (ItemCarrito) -> Unit
 ) : RecyclerView.Adapter<CartAdapter.ViewHolder>() {
 
@@ -28,8 +27,6 @@ class CartAdapter(
         val tvQtyInfo: TextView = view.findViewById(R.id.tv_qty_info)
         val tvSubtotal: TextView = view.findViewById(R.id.tv_subtotal)
         val tvQuantity: TextView = view.findViewById(R.id.tv_quantity)
-        val btnDecrease: ImageButton = view.findViewById(R.id.btn_decrease)
-        val btnIncrease: ImageButton = view.findViewById(R.id.btn_increase)
         val btnDelete: ImageButton = view.findViewById(R.id.btn_delete)
     }
 
@@ -72,28 +69,10 @@ class CartAdapter(
             holder.ivImage.setImageResource(R.drawable.ic_placeholder_product)
         }
 
-        holder.btnDecrease.isEnabled = item.cantidad > 1.0
-        holder.btnDecrease.alpha = if (item.cantidad > 1.0) 1f else 0.4f
-
-        holder.btnDecrease.setOnClickListener {
-            val newQty = item.cantidad - 1.0
-            if (newQty >= 1.0) {
-                animateQuantityChange(holder.tvQuantity, newQty)
-                onQuantityChanged(item, newQty)
-            }
-        }
-
-        holder.btnIncrease.setOnClickListener {
-            val newQty = item.cantidad + 1.0
-            val stock = item.producto.cantidad.replace(",", "").toDoubleOrNull() ?: 999999.0
-            if (newQty <= stock) {
-                animateQuantityChange(holder.tvQuantity, newQty)
-                onQuantityChanged(item, newQty)
-            } else {
-                holder.tvQuantity.alpha = 0.5f
-                holder.tvQuantity.postDelayed({ holder.tvQuantity.alpha = 1f }, 500)
-            }
-        }
+        // Cantidad fija (ya trae la bonificación aplicada por la calculadora del catálogo)
+        holder.tvQuantity.text = "$qtyFmt und"
+        holder.itemView.contentDescription = "${item.producto.nombre}, $qtyFmt unidades" +
+            (item.selectedBonificado?.let { ", bonificación $it" } ?: "") + ", C$ ${fmt.format(item.subtotal)}"
 
         holder.btnDelete.setOnClickListener {
             onDelete(item)
@@ -101,16 +80,4 @@ class CartAdapter(
     }
 
     override fun getItemCount() = items.size
-
-    private fun animateQuantityChange(view: TextView, newQty: Double) {
-        val txt = if (newQty == newQty.toLong().toDouble()) newQty.toLong().toString() else newQty.toString()
-        view.text = txt
-        view.scaleX = 0.8f
-        view.scaleY = 0.8f
-        view.animate()
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(200)
-            .start()
-    }
 }

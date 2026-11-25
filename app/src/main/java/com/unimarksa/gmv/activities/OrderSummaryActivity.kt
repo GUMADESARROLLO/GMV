@@ -33,6 +33,8 @@ class OrderSummaryActivity : AppCompatActivity() {
     private lateinit var binding: ActivityOrderSummaryBinding
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
     private var progressDialog: Dialog? = null
+    /** Notas del pedido (se editan en una hoja aparte) */
+    private var notas: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -40,7 +42,7 @@ class OrderSummaryActivity : AppCompatActivity() {
         binding = ActivityOrderSummaryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        BarrasSistema.aplicar(this, R.color.umk_paper)
+        BarrasSistema.aplicar(this, R.color.umk_mist)
 
         setupToolbar()
         setupClientInfo()
@@ -58,9 +60,12 @@ class OrderSummaryActivity : AppCompatActivity() {
         val cliente = CartManager.currentCliente
         if (cliente != null) {
             binding.cardClient.visibility = View.VISIBLE
-            binding.tvClientName.text = "${cliente.codCliente} - ${cliente.nombre}"
-            binding.tvClientCode.visibility = View.GONE
-            binding.tvClientDireccion.text = cliente.direccion
+            binding.tvClientName.text = cliente.nombre
+            binding.tvClientCode.text = "Código ${cliente.codCliente}"
+            binding.tvClientDireccion.text = cliente.direccion.ifBlank { "Sin dirección" }
+            binding.tvClientAvatar.text = cliente.nombre.split(" ")
+                .filter { it.isNotBlank() && it.first().isLetter() }
+                .take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "CL" }
         } else {
             binding.cardClient.visibility = View.GONE
         }
@@ -75,7 +80,7 @@ class OrderSummaryActivity : AppCompatActivity() {
 
     private fun populateItems() {
         val items = CartManager.currentItems
-        binding.tvArticulosTitle.text = "ARTÍCULOS (${items.size})"
+        binding.tvArticulosTitle.text = "Artículos (${items.size})"
         binding.lytItems.removeAllViews()
         val inflater = LayoutInflater.from(this)
         for (item in items) {
@@ -88,7 +93,7 @@ class OrderSummaryActivity : AppCompatActivity() {
             row.findViewById<TextView>(R.id.tv_item_subtotal).text = "C$ ${fmt.format(item.subtotal)}"
             val tvBonif = row.findViewById<TextView>(R.id.tv_item_bonificado)
             if (item.selectedBonificado != null) {
-                tvBonif.text = " ${item.selectedBonificado}"
+                tvBonif.text = "${item.selectedBonificado}"
                 tvBonif.visibility = android.view.View.VISIBLE
             } else {
                 tvBonif.visibility = android.view.View.GONE
@@ -104,43 +109,101 @@ class OrderSummaryActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         binding.btnEdit.setOnClickListener { finish() }
+        binding.rowNotas.setOnClickListener { abrirNotas() }
+        pintarNotas()
 
-        binding.btnConfirm.setOnClickListener {
-            MaterialAlertDialogBuilder(this)
-                .setTitle("Confirmar pedido")
-                .setMessage("""
-                    Código: ${binding.tvOrderCode.text}
-                    Total: C$ ${fmt.format(CartManager.total)}
-                    
-                    ¿Deseas confirmar el pedido?
-                """.trimIndent())
-                .setPositiveButton("Confirmar") { _, _ ->
-                    enviarPedido()
-                }
-                .setNegativeButton("Cancelar", null)
-                .show()
+        // Enviar deslizando (igual que recibos y solicitudes): el gesto ya es la confirmación
+        val deslizar = binding.btnConfirm
+        deslizar.texto = "Enviar el pedido"
+        deslizar.onConfirmado = {
+            if (CartManager.currentItems.isEmpty() || CartManager.currentCliente == null) {
+                // submitOrder no haría nada y el control quedaría girando
+                deslizar.reiniciar()
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("No se puede enviar")
+                    .setMessage("El carrito está vacío o no hay un cliente seleccionado.")
+                    .setPositiveButton("OK", null)
+                    .show()
+            } else {
+                enviarPedido()
+            }
         }
     }
 
+    /** Hoja para escribir la nota: el campo queda siempre visible sobre el teclado. */
+    private fun abrirNotas() {
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.bottom_sheet_notas, null)
+        val et = view.findViewById<android.widget.EditText>(R.id.et_notas)
+        et.setText(notas)
+        et.setSelection(et.text.length)
+
+        fun guardar() {
+            notas = et.text.toString().trim()
+            pintarNotas()
+        }
+        view.findViewById<View>(R.id.btn_notas_listo).setOnClickListener { guardar(); sheet.dismiss() }
+        // Cerrar deslizando o tocando fuera también guarda (no se pierde lo escrito)
+        sheet.setOnDismissListener { guardar() }
+
+        sheet.setContentView(view)
+        sheet.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.setOnShowListener {
+            et.requestFocus()
+            (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(et, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+        sheet.show()
+    }
+
+    /** Muestra la nota en la fila del resumen (o el texto de ayuda si está vacía). */
+    private fun pintarNotas() {
+        val hay = notas.isNotBlank()
+        binding.tvNotas.text = if (hay) notas else "Instrucciones de entrega (opcional)"
+        binding.tvNotas.setTextColor(ContextCompat.getColor(this, if (hay) R.color.umk_ink else R.color.umk_ink_muted))
+        binding.tvNotasAccion.text = if (hay) "Editar" else "Agregar"
+        binding.rowNotas.contentDescription = if (hay) "Notas del pedido: $notas. Editar" else "Agregar notas del pedido"
+    }
+
     private fun enviarPedido() {
-        showProgressDialog()
+        val deslizar = binding.btnConfirm
+        deslizar.cargando = true
+        deslizar.texto = "Enviando…"
+        binding.btnEdit.isEnabled = false
+        binding.btnBack.isEnabled = false
 
         CartManager.submitOrder(
             codigo = binding.tvOrderCode.text.toString(),
-            observaciones = binding.etObservaciones.text.toString(),
+            observaciones = notas,
             onServerSuccess = {
                 runOnUiThread {
-                    dismissProgressDialog()
+                    deslizar.cargando = false
                     showSuccessDialog()
                 }
             },
             onServerError = { error ->
+                // El pedido ya quedó guardado en el teléfono (pendiente); antes se mostraba "éxito" igual
                 runOnUiThread {
-                    dismissProgressDialog()
-                    showSuccessDialog()
+                    deslizar.cargando = false
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Pedido guardado sin enviar")
+                        .setMessage("No se pudo enviar al servidor ($error).\n\nEl pedido quedó guardado en el teléfono como pendiente; puedes verlo en Órdenes.")
+                        .setCancelable(false)
+                        .setPositiveButton("Ir al inicio") { _, _ -> irAlInicio() }
+                        .show()
                 }
             }
         )
+    }
+
+    private fun irAlInicio() {
+        val intent = Intent(this, DashboardActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+        startActivity(intent)
+        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
+        finish()
     }
 
     private fun showProgressDialog() {
