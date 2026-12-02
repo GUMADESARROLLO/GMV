@@ -958,6 +958,120 @@ object ApiService {
         })
     }
 
+    // ── Comisiones (servidor SAC) ────────────────────────────────────────────
+
+    /** Ruta para SAC: los 3 primeros caracteres del usuario (como en GMV3). */
+    private val rutaComision: String get() = currentUser.take(3).uppercase()
+
+    /** Número que puede venir como número, "1,234.50", ".0000", "-" o vacío. */
+    private fun numero(v: Any?): Double =
+        v?.toString()?.replace(",", "")?.replace("\"", "")?.trim()?.toDoubleOrNull() ?: 0.0
+
+    /** Arreglo que puede venir como arreglo JSON o como texto "[...]". */
+    private fun arregloDe(v: Any?): JSONArray = when (v) {
+        is JSONArray -> v
+        is String -> runCatching { JSONArray(v) }.getOrDefault(JSONArray())
+        else -> JSONArray()
+    }
+
+    fun fetchComision(
+        mes: Int,
+        anno: Int,
+        onResult: (com.unimarksa.gmv.models.ItemComision) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        apiAws.getComision(rutaComision, mes, anno).enqueue(object : Callback<JsonElement> {
+            override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
+                if (!response.isSuccessful) { onError("Error del servidor: ${response.code()}"); return }
+                val body = response.body()
+                if (body == null) { onError("Respuesta vacía"); return }
+                try {
+                    val o = extractArray(body.toString()).optJSONObject(0)
+                    if (o == null) { onError("Sin datos de comisión"); return }
+
+                    val ventas = when (val c = o.opt("Comision_de_venta")) {
+                        is JSONObject -> c
+                        is String -> JSONObject(c)
+                        else -> JSONObject()
+                    }
+                    fun lista(clave: String, nc: Double): com.unimarksa.gmv.models.ListaComision {
+                        val a = arregloDe(ventas.opt(clave))
+                        return com.unimarksa.gmv.models.ListaComision(
+                            skus = a.opt(0)?.toString() ?: "0",
+                            venta = numero(a.opt(1)),
+                            factor = a.opt(2)?.toString()?.trim() ?: "-",
+                            comision = numero(a.opt(3)),
+                            notasCredito = nc
+                        )
+                    }
+                    val tf = arregloDe(o.opt("Totales_finales"))
+
+                    onResult(
+                        com.unimarksa.gmv.models.ItemComision(
+                            lista80 = lista("Lista80", numero(o.opt("NotaCredito_val80"))),
+                            lista20 = lista("Lista20", numero(o.opt("NotaCredito_val20"))),
+                            total = lista("Total", numero(o.opt("NotaCredito_total"))),
+                            comisionVentas = numero(tf.opt(1)),
+                            bonoCobertura = numero(tf.opt(2)),
+                            pctCobertura = numero(tf.opt(3)),
+                            clientesPromedio = numero(tf.opt(4)),
+                            clientesMeta = numero(tf.opt(5)),
+                            clientesFacturados = numero(tf.opt(6)),
+                            salarioBase = numero(o.opt("Salariobasico")),
+                            totalCompensacion = numero(o.opt("Total_Compensacion")),
+                            cumplimiento = numero(o.opt("VntPromedio"))
+                        )
+                    )
+                } catch (e: Exception) {
+                    onError("Error al procesar datos: ${e.message}")
+                }
+            }
+
+            override fun onFailure(call: Call<JsonElement>, t: Throwable) {
+                onError("Error de conexión: ${t.message}")
+            }
+        })
+    }
+
+    fun fetchArticulosComision(
+        mes: Int,
+        anno: Int,
+        onResult: (List<com.unimarksa.gmv.models.ItemArticuloComision>) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        apiAws.getArticulosComision(rutaComision, mes, anno).enqueue(object : Callback<JsonElement> {
+            override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
+                if (!response.isSuccessful) { onError("Error del servidor: ${response.code()}"); return }
+                val body = response.body()
+                if (body == null) { onError("Respuesta vacía"); return }
+                try {
+                    val array = extractArray(body.toString())
+                    val lista = (0 until array.length()).mapNotNull { i ->
+                        val o = array.optJSONObject(i) ?: return@mapNotNull null
+                        com.unimarksa.gmv.models.ItemArticuloComision(
+                            codigo = o.optString("ARTICULO"),
+                            descripcion = o.optString("DESCRIPCION"),
+                            lista = o.optString("Lista").trim(),
+                            metaUnd = numero(o.opt("MetaUND")),
+                            ventaUnd = numero(o.opt("VentaUND")),
+                            ventaValor = numero(o.opt("VentaVAL")),
+                            clientes = numero(o.opt("CountCliente")).toInt(),
+                            cumple = numero(o.opt("Cumple")),
+                            cumplio = o.optString("isCumpl").trim().equals("SI", ignoreCase = true)
+                        )
+                    }
+                    onResult(lista)
+                } catch (e: Exception) {
+                    onError("Error al procesar datos: ${e.message}")
+                }
+            }
+
+            override fun onFailure(call: Call<JsonElement>, t: Throwable) {
+                onError("Error de conexión: ${t.message}")
+            }
+        })
+    }
+
     private fun extractArray(json: String): JSONArray {
         if (json.trimStart().startsWith("[")) return JSONArray(json)
         val obj = JSONObject(json)

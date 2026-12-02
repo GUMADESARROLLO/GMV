@@ -59,6 +59,9 @@ class PerfilFragment : Fragment() {
         view.findViewById<View>(R.id.id_mis_stat).setOnClickListener {
             startActivity(Intent(requireContext(), SellerMetricsActivity::class.java))
         }
+        view.findViewById<View>(R.id.id_mis_comisiones).setOnClickListener {
+            startActivity(Intent(requireContext(), com.unimarksa.gmv.activities.ComisionActivity::class.java))
+        }
         view.findViewById<View>(R.id.id_visitador_medico).setOnClickListener {
             startActivity(Intent(requireContext(), MedicalDashboardActivity::class.java))
         }

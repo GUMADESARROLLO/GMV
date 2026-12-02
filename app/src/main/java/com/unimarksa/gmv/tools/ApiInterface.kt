@@ -190,6 +190,22 @@ interface ApiInterface {
         @Field("Id_Recibo") idRecibo: String
     ): Call<ResponseBody>
 
+    /** Comisión del mes (servidor SAC) */
+    @GET("api/getcomision/{ruta}/{mes}/{anno}")
+    fun getComision(
+        @Path("ruta") ruta: String,
+        @Path("mes") mes: Int,
+        @Path("anno") anno: Int
+    ): Call<JsonElement>
+
+    /** Artículos 80/20 con meta y venta del mes (servidor SAC) */
+    @GET("api/getHistoryItems/{ruta}/{mes}/{anno}")
+    fun getArticulosComision(
+        @Path("ruta") ruta: String,
+        @Path("mes") mes: Int,
+        @Path("anno") anno: Int
+    ): Call<JsonElement>
+
     @GET("api/get_recibos_adjuntos/{id}")
     fun getAdjuntos(
         @Path("id") idRecibo: String

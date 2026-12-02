@@ -17,6 +17,7 @@ import com.unimarksa.gmv.models.ItemStatArticulo
 import com.unimarksa.gmv.models.ItemStatRecup
 import com.unimarksa.gmv.models.ItemStatVenta
 import com.unimarksa.gmv.tools.ApiService
+import com.unimarksa.gmv.tools.IndicadoresUi
 import com.unimarksa.gmv.tools.SessionManager
 import java.util.Calendar
 import java.util.Locale
@@ -251,19 +252,8 @@ class SellerMetricsFragment : Fragment() {
 
     // ── Utilidades ───────────────────────────────────────────────────────────
 
-    /** Chip de avance: ≥100 verde, ≥70 azul, ≥40 ámbar, menor rojo; sin meta, neutro. */
-    private fun pintarChipAvance(tv: TextView, pct: Double, hayMeta: Boolean) {
-        val (texto, fondo, color) = when {
-            !hayMeta -> Triple("Sin meta", R.color.umk_mist, R.color.umk_ink_muted)
-            pct >= 100 -> Triple(pctTxt(pct) + " ✓", R.color.status_active_bg, R.color.status_active_text)
-            pct >= 70 -> Triple(pctTxt(pct), R.color.umk_royal_tint, R.color.umk_royal)
-            pct >= 40 -> Triple(pctTxt(pct), R.color.status_pending_bg, R.color.status_pending_text)
-            else -> Triple(pctTxt(pct), R.color.status_cancel_bg, R.color.status_cancel_text)
-        }
-        tv.text = texto
-        tv.backgroundTintList = ContextCompat.getColorStateList(requireContext(), fondo)
-        tv.color(color)
-    }
+    private fun pintarChipAvance(tv: TextView, pct: Double, hayMeta: Boolean) =
+        IndicadoresUi.pintarChipAvance(tv, pct, hayMeta)
 
     private fun pctTxt(p: Double) = String.format(Locale.US, "%.1f%%", p)
 
@@ -276,61 +266,13 @@ class SellerMetricsFragment : Fragment() {
         binding.chipPeriod.contentDescription = "Período ${meses[currentMes - 1]} $currentAnno. Cambiar período"
     }
 
-    /** Selector de mes: cuadrícula 3×4 con botones de 48dp (antes 72px, muy pequeños). */
     private fun showMonthPickerDialog() {
-        val ctx = requireContext()
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
-        dialog.setContentView(R.layout.dialog_month_picker)
-
-        var year = currentAnno
-        val tvYear = dialog.findViewById<TextView>(R.id.tv_year)!!
-        val lytMonths = dialog.findViewById<LinearLayout>(R.id.lyt_months)!!
-        val dp = resources.displayMetrics.density
-        val hoy = Calendar.getInstance()
-        tvYear.text = year.toString()
-
-        fun buildMonths() {
-            lytMonths.removeAllViews()
-            for (fila in 0 until 4) {
-                val rowLay = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-                for (col in 0 until 3) {
-                    val idx = fila * 3 + col
-                    val seleccionado = idx + 1 == currentMes && year == currentAnno
-                    val futuro = year > hoy.get(Calendar.YEAR) ||
-                        (year == hoy.get(Calendar.YEAR) && idx > hoy.get(Calendar.MONTH))
-                    rowLay.addView(TextView(ctx).apply {
-                        text = meses[idx]
-                        textSize = 15f
-                        gravity = Gravity.CENTER
-                        isEnabled = !futuro
-                        alpha = if (futuro) 0.35f else 1f
-                        typeface = android.graphics.Typeface.create(typeface, if (seleccionado) 800 else 600, false)
-                        setBackgroundResource(if (seleccionado) R.drawable.bg_tarjeta_seleccionada else R.drawable.bg_tarjeta_perfil)
-                        setTextColor(ContextCompat.getColor(ctx, if (seleccionado) R.color.umk_royal else R.color.umk_ink))
-                        layoutParams = LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f).apply {
-                            val m = (4 * dp).toInt(); setMargins(m, m, m, m)
-                        }
-                        setOnClickListener {
-                            currentMes = idx + 1
-                            currentAnno = year
-                            actualizarLabelPeriodo()
-                            cargarDatos()
-                            dialog.dismiss()
-                        }
-                    })
-                }
-                lytMonths.addView(rowLay)
-            }
+        IndicadoresUi.selectorMes(requireContext(), currentMes, currentAnno) { mes, anno ->
+            currentMes = mes
+            currentAnno = anno
+            actualizarLabelPeriodo()
+            cargarDatos()
         }
-
-        buildMonths()
-        dialog.findViewById<TextView>(R.id.btn_year_prev)!!.setOnClickListener {
-            year--; tvYear.text = year.toString(); buildMonths()
-        }
-        dialog.findViewById<TextView>(R.id.btn_year_next)!!.setOnClickListener {
-            if (year < hoy.get(Calendar.YEAR)) { year++; tvYear.text = year.toString(); buildMonths() }
-        }
-        dialog.show()
     }
 
     override fun onDestroyView() {
