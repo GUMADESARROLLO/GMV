@@ -55,6 +55,10 @@ object FechasRango {
     /** Días desde hoy (negativo = pasado). */
     fun diasDesdeHoy(dia: Date): Int = ((dia.time - hoySinHora()) / 86_400_000L).toInt()
 
+    /** true si la fecha de vencimiento ya pasó (vence hoy aún no está vencida); false si no se puede leer. */
+    fun estaVencida(vencimiento: String): Boolean =
+        diaDe(vencimiento)?.let { diasDesdeHoy(it) < 0 } ?: false
+
     fun tituloDia(dia: Date?): String {
         if (dia == null) return "SIN FECHA"
         val c = Calendar.getInstance().apply { time = dia }

@@ -12,6 +12,10 @@ data class ItemCliente(
     val limite: String = "",
     val moroso: String = "N",
     val condPago: String = "",
+    /** % de descuento sobre el total de la factura al pagarla de contado. */
+    val descContado: Double = 0.0,
+    /** % de descuento sobre el total de la factura al cancelarla. */
+    val descCancelacion: Double = 0.0,
     val badge: Int = 0,
     val avatarBgColor: Int = 0
 ) : Serializable

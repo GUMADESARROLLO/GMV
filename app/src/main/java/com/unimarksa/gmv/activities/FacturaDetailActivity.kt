@@ -26,6 +26,8 @@ class FacturaDetailActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_READ_ONLY = "readOnly"
+        const val EXTRA_DESC_CONTADO = "descContado"
+        const val EXTRA_DESC_CANCELACION = "descCancelacion"
     }
 
     private lateinit var binding: ActivityFacturaDetailBinding
@@ -175,6 +177,11 @@ class FacturaDetailActivity : AppCompatActivity() {
         val dialog = PagoFacturaDialog()
         val saldoStr = factura?.saldo ?: "0.00"
         dialog.setSaldo(saldoStr.replace(",", "").trim().toDoubleOrNull() ?: 0.0)
+        dialog.setDescuentos(
+            contado = intent.getDoubleExtra(EXTRA_DESC_CONTADO, 0.0),
+            cancelacion = intent.getDoubleExtra(EXTRA_DESC_CANCELACION, 0.0)
+        )
+        dialog.setVencida(com.unimarksa.gmv.tools.FechasRango.estaVencida(factura?.vencimiento.orEmpty()))
         val actionListener: (String, Map<String, String>) -> Unit = { action, values ->
             val nc = values[PagoFacturaDialog.FIELD_NC] ?: "0.00"
             val ret = values[PagoFacturaDialog.FIELD_RETENCION] ?: "0.00"

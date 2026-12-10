@@ -198,13 +198,14 @@
             android:layout_height="52dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_campo_monto"
-            android:clickable="true"
-            android:focusable="true"
+            android:clickable="false"
+            android:focusable="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="14dp">
 
             <TextView
+                android:id="@+id/tv_etiqueta_descuento"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Descuento"

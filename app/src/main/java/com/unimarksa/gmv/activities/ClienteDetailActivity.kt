@@ -131,7 +131,9 @@ class ClienteDetailActivity : AppCompatActivity() {
             startActivity(Intent(this, HistoricoFacturaActivity::class.java)
                 .putExtra("codCliente", cliente?.codCliente ?: "")
                 .putExtra("nomCliente", cliente?.nombre ?: "")
-                .putExtra("codTexto", "${cliente?.codCliente ?: ""} · ${cliente?.direccion?.take(30) ?: ""}"))
+                .putExtra("codTexto", "${cliente?.codCliente ?: ""} · ${cliente?.direccion?.take(30) ?: ""}")
+                .putExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO, cliente?.descContado ?: 0.0)
+                .putExtra(FacturaDetailActivity.EXTRA_DESC_CANCELACION, cliente?.descCancelacion ?: 0.0))
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
         }
 
@@ -295,6 +297,8 @@ class ClienteDetailActivity : AppCompatActivity() {
                 onItemClick = { factura ->
                     val intent = Intent(this@ClienteDetailActivity, FacturaDetailActivity::class.java)
                     intent.putExtra("factura", factura)
+                    intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO, clienteActual?.descContado ?: 0.0)
+                    intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CANCELACION, clienteActual?.descCancelacion ?: 0.0)
                     startActivity(intent)
                     overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
                 }
@@ -362,7 +366,9 @@ class ClienteDetailActivity : AppCompatActivity() {
     }
 
     /**
-     * Cobra de contado las facturas seleccionadas: cada una entra como pago "contado" por su saldo.
+     * Cobra de contado las facturas seleccionadas: cada una entra como pago "contado" por su saldo,
+     * con el descuento de contado del cliente (desc_contado % sobre el total) ya restado del recibido.
+     * Las facturas vencidas no aplican a ningún descuento.
      * Antes tomaba el cliente de extras que el perfil nunca recibe (codCliente/nomCliente), así que
      * los pagos llegaban sin cliente; y vaciaba en silencio los pagos ya registrados.
      */
@@ -372,12 +378,15 @@ class ClienteDetailActivity : AppCompatActivity() {
             val yaCargadas = PagoManager.pagos.map { it.numero }.toSet()
             items.filter { it.numero !in yaCargadas }.forEach { factura ->
                 val saldo = factura.saldo.replace(",", "").trim().toDoubleOrNull() ?: 0.0
+                val pct = if (com.unimarksa.gmv.tools.FechasRango.estaVencida(factura.vencimiento)) 0.0
+                    else clienteActual?.descContado ?: 0.0
+                val descuento = Math.round(saldo * pct) / 100.0
                 PagoManager.add(ItemPagoFactura(
                     numero = factura.numero,
                     nc = 0.0,
                     retencion = 0.0,
-                    descuento = 0.0,
-                    valorRecibido = saldo,
+                    descuento = descuento,
+                    valorRecibido = saldo - descuento,
                     saldo = saldo,
                     action = "contado",
                     estado = "pagado"

@@ -27,7 +27,21 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
     private var saldo: Double = 0.0
     private var listener: ((action: String, values: Map<String, String>) -> Unit)? = null
 
+    private var pctContado: Double = 0.0
+    private var pctCancelacion: Double = 0.0
+
     fun setSaldo(s: Double) { saldo = s }
+
+    /** % que el cliente tiene de descuento (desc_contado / desc_cancelacion del listado de clientes). */
+    fun setDescuentos(contado: Double, cancelacion: Double) {
+        pctContado = contado
+        pctCancelacion = cancelacion
+    }
+
+    /** Regla de negocio: una factura vencida no aplica a ningún descuento. */
+    private var vencida = false
+
+    fun setVencida(v: Boolean) { vencida = v }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.dialog_pago_factura, container, false)
@@ -73,13 +87,48 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
 
         highlightField(FIELD_NC)
 
+        // El descuento lo fija el % del cliente según el tipo de pago: no se edita a mano.
         fieldViews.forEach { (key, fv) ->
-            fv.container.setOnClickListener { highlightField(key) }
+            if (key == FIELD_DESCUENTO) {
+                fv.container.isClickable = false
+                fv.container.isFocusable = false
+                fv.container.setBackgroundResource(R.drawable.bg_campo_monto)
+                fv.container.contentDescription = "Descuento calculado automáticamente"
+            } else {
+                fv.container.setOnClickListener { highlightField(key) }
+            }
         }
 
         fun updateDisplay() {
             fieldViews.forEach { (key, fv) ->
                 fv.tvValue.text = values[key] ?: "0.00"
+            }
+        }
+
+        fun dos(v: Double) = String.format(java.util.Locale.US, "%.2f", v)
+        fun valor(key: String) = (values[key] ?: "0.00").replace(",", "").toDoubleOrNull() ?: 0.0
+
+        // En Contado/Cancelación el recibido es lo que falta del saldo: total − NC − retención − descuento.
+        fun recalcularRecibido() {
+            if (selectedAction == "abono") return
+            val resto = saldo - valor(FIELD_NC) - valor(FIELD_RETENCION) - valor(FIELD_DESCUENTO)
+            values[FIELD_RECIBIDO] = dos(maxOf(0.0, resto))
+        }
+
+        val tvEtiquetaDescuento = view.findViewById<TextView>(R.id.tv_etiqueta_descuento)
+        fun pintarEtiquetaDescuento(pct: Double) {
+            if (vencida && selectedAction != "abono" && (pctContado > 0 || pctCancelacion > 0)) {
+                tvEtiquetaDescuento.text = "Descuento · factura vencida"
+                return
+            }
+            if (pct <= 0) { tvEtiquetaDescuento.text = "Descuento"; return }
+            val pctTexto = "${"%.2f".format(java.util.Locale.US, pct).trimEnd('0').trimEnd('.')}%"
+            tvEtiquetaDescuento.text = android.text.SpannableString("Descuento $pctTexto").apply {
+                setSpan(
+                    android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                    length - pctTexto.length, length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
             }
         }
 
@@ -95,6 +144,7 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
                 val candidate = if (current == "0.00") digit else current + digit
                 if (candidate.length <= 14 && candidate.toDoubleOrNull() != null) {
                     values[selectedField] = candidate
+                    if (selectedField != FIELD_RECIBIDO) recalcularRecibido()
                     updateDisplay()
                 }
             }
@@ -104,6 +154,7 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
             val current = values[selectedField] ?: "0.00"
             values[selectedField] = if (current.length <= 1) "0.00"
             else current.dropLast(1).ifEmpty { "0" }
+            if (selectedField != FIELD_RECIBIDO) recalcularRecibido()
             updateDisplay()
         }
 
@@ -136,23 +187,22 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
             styleAsUnselected(btnAbono)
             styleAsUnselected(btnCancelacion)
             styleAsUnselected(btnContado)
-            when (action) {
-                "abono" -> {
-                    styleAsSelected(btnAbono)
-                    values[FIELD_RECIBIDO] = "0.00"
-                    updateDisplay()
-                }
-                "cancelacion" -> {
-                    styleAsSelected(btnCancelacion)
-                    values[FIELD_RECIBIDO] = "0.00"
-                    updateDisplay()
-                }
-                "contado" -> {
-                    styleAsSelected(btnContado)
-                    values[FIELD_RECIBIDO] = String.format(java.util.Locale.US, "%.2f", saldo)
-                    updateDisplay()
-                }
+            // El descuento es el % del cliente sobre el total de la factura; Abono no lleva descuento.
+            val pct = when {
+                vencida -> 0.0
+                action == "contado" -> pctContado
+                action == "cancelacion" -> pctCancelacion
+                else -> 0.0
             }
+            when (action) {
+                "abono" -> styleAsSelected(btnAbono)
+                "cancelacion" -> styleAsSelected(btnCancelacion)
+                "contado" -> styleAsSelected(btnContado)
+            }
+            values[FIELD_DESCUENTO] = dos(Math.round(saldo * pct) / 100.0)
+            if (action == "abono") values[FIELD_RECIBIDO] = "0.00" else recalcularRecibido()
+            pintarEtiquetaDescuento(pct)
+            updateDisplay()
         }
 
         selectAction("abono")
@@ -171,7 +221,7 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
             val desc = parseValue(FIELD_DESCUENTO)
             val rec = parseValue(FIELD_RECIBIDO)
             val total = nc + ret + desc + rec
-            if (total > saldo) {
+            if (total > saldo + 0.005) { // tolerancia de redondeo de centavos
                 val errorMsg = "La suma de valores (C$ ${"%,.2f".format(total)}) excede el saldo de la factura (C$ ${"%,.2f".format(saldo)})"
                 com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Error")

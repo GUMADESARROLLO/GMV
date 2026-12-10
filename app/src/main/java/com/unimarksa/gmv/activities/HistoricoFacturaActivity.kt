@@ -111,6 +111,10 @@ class HistoricoFacturaActivity : AppCompatActivity() {
                 vencimiento = factura.vencimiento.ifEmpty { factura.fecha },
                 saldoActual = factura.saldo.ifEmpty { factura.total }
             ))
+            intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO,
+                this.intent.getDoubleExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO, 0.0))
+            intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CANCELACION,
+                this.intent.getDoubleExtra(FacturaDetailActivity.EXTRA_DESC_CANCELACION, 0.0))
             startActivity(intent)
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
         }

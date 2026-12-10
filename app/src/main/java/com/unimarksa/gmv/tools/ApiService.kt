@@ -127,6 +127,12 @@ object ApiService {
         return lista
     }
 
+    /** "10.00" → 10.0; vacío, inválido o fuera de 0..100 → 0.0 (sin descuento). */
+    private fun porcentaje(raw: String?): Double {
+        val v = raw?.replace(",", "")?.replace("%", "")?.trim()?.toDoubleOrNull() ?: return 0.0
+        return if (v in 0.0..100.0) v else 0.0
+    }
+
     private fun parseClientes(json: String): List<ItemCliente> {
         val lista = mutableListOf<ItemCliente>()
         val array = extractArray(json)
@@ -155,6 +161,8 @@ object ApiService {
                         ?: opt("limit") ?: "",
                     moroso = opt("MOROSO") ?: opt("moroso") ?: "N",
                     condPago = opt("CONDPA") ?: opt("COMDPA") ?: opt("COND_PAGO") ?: opt("condpago") ?: "",
+                    descContado = porcentaje(opt("desc_contado") ?: opt("DESC_CONTADO")),
+                    descCancelacion = porcentaje(opt("desc_cancelacion") ?: opt("DESC_CANCELACION")),
                     badge = item.optInt("badge", item.optInt("notificaciones", item.optInt("pedidos_pendientes", 0)))
                 )
             )
