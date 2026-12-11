@@ -189,12 +189,22 @@ class ClienteDetailActivity : AppCompatActivity() {
         binding.tvChipUso.setTextColor(ContextCompat.getColor(this, chipTxt))
         pintarBarraCredito(saldo.coerceAtLeast(0.0), pedido.coerceAtLeast(0.0), disponible)
 
-        binding.tvAumentoDetalle.text = if (pctUsado >= 70)
-            "Usa el $pctUsado% de su límite. Pide un límite mayor."
-        else
-            "Pide un límite mayor para este cliente."
+        binding.tvAumentoDetalle.text = when {
+            esMoroso -> "Cliente moroso: no se puede solicitar incremento."
+            pctUsado >= 70 -> "Usa el $pctUsado% de su límite. Pide un límite mayor."
+            else -> "Pide un límite mayor para este cliente."
+        }
 
         binding.btnSolicitarIncremento.setOnClickListener {
+            // Igual que con los pedidos: a un cliente moroso no se le puede solicitar incremento.
+            if (esMoroso) {
+                AlertDialog.Builder(this)
+                    .setTitle(Html.fromHtml("<font color='#FF0000'>Cliente en Estado de Morosidad</font>", Html.FROM_HTML_MODE_LEGACY))
+                    .setMessage("No se le permite solicitar incremento de crédito.")
+                    .setPositiveButton("OK", null)
+                    .show()
+                return@setOnClickListener
+            }
             val intent = Intent(this, SolicitarIncrementoActivity::class.java).apply {
                 putExtra("disponible", disponible)
                 putExtra("saldo", saldo)
