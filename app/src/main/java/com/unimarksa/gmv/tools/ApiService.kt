@@ -1098,7 +1098,7 @@ object ApiService {
     fun fetchLogin(
         usuario: String,
         contrasena: String,
-        onSuccess: (String, String, String, String) -> Unit,
+        onSuccess: (String, String, String, String, String) -> Unit,
         onError: (String) -> Unit
     ) {
         val cred = "[$usuario@$contrasena]"
@@ -1122,7 +1122,8 @@ object ApiService {
                                 item.optString("name", usuario),
                                 item.optString("FullName", ""),
                                 item.optString("Tele", ""),
-                                item.optString("Correo", "")
+                                item.optString("Correo", ""),
+                                item.optString("token", "") // access token de ntfy para los avisos
                             )
                         } else {
                             onError("Credenciales incorrectas")

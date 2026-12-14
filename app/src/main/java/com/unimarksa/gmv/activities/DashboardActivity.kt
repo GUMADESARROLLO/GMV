@@ -43,6 +43,10 @@ class DashboardActivity : AppCompatActivity() {
     private var currentScrollableView: View? = null
     private var menuCartItem: MenuItem? = null
 
+    // Android 13+: los avisos de ntfy necesitan el permiso de notificaciones
+    private val pedirPermisoNotificaciones =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         SessionManager.init(this)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
@@ -137,6 +141,44 @@ class DashboardActivity : AppCompatActivity() {
 
         setActive(0)
         attachScrollBehavior(0)
+
+        iniciarAvisos()
+    }
+
+    /**
+     * Avisos de ntfy: pide el permiso (Android 13+) y programa la consulta periódica.
+     * Las sesiones abiertas antes de que el login trajera `token` lo obtienen aquí
+     * repitiendo el login en silencio con las credenciales guardadas.
+     */
+    private fun iniciarAvisos() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pedirPermisoNotificaciones.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        val avisos = com.unimarksa.gmv.notificaciones.NotificacionesWorker
+        if (SessionManager.getNtfyToken().isNotBlank()) {
+            avisos.programar(this)
+            avisos.ejecutarAhora(this)
+            return
+        }
+        val usuario = SessionManager.getUsername()
+        val clave = SessionManager.getPassword()
+        if (usuario.isBlank() || clave.isBlank()) return
+        com.unimarksa.gmv.tools.ApiService.fetchLogin(
+            usuario = usuario,
+            contrasena = clave,
+            onSuccess = { _, _, _, _, token ->
+                if (token.isNotBlank() && !isFinishing) {
+                    SessionManager.saveNtfyToken(token)
+                    avisos.programar(this)
+                    avisos.ejecutarAhora(this)
+                }
+            },
+            onError = {}
+        )
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

@@ -55,6 +55,7 @@ class SessionScreenActivity : AppCompatActivity() {
                 .setTitle("Cambiar usuario")
                 .setMessage("Se cerrará la sesión actual")
                 .setPositiveButton("Cerrar sesión") { _, _ ->
+                    com.unimarksa.gmv.notificaciones.NotificacionesWorker.cancelar(this)
                     SessionManager.logout()
                     startActivity(Intent(this, LoginActivity::class.java))
                     finishAffinity()

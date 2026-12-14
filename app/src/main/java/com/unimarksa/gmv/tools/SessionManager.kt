@@ -12,6 +12,9 @@ object SessionManager {
     private const val KEY_PHONE = "phone"
     private const val KEY_EMAIL = "email"
     private const val KEY_MEDICAL_TOKEN = "medical_token"
+    private const val KEY_NTFY_TOKEN = "ntfy_token"
+    private const val KEY_NTFY_DESDE = "ntfy_desde"
+    private const val KEY_NTFY_VISTOS = "ntfy_vistos"
 
     private lateinit var prefs: SharedPreferences
 
@@ -45,6 +48,26 @@ object SessionManager {
     fun saveMedicalToken(token: String) { prefs.edit().putString(KEY_MEDICAL_TOKEN, token).apply() }
     fun getMedicalToken(): String = prefs.getString(KEY_MEDICAL_TOKEN, "") ?: ""
     fun clearMedicalToken() { prefs.edit().remove(KEY_MEDICAL_TOKEN).apply() }
+
+    /**
+     * Access token de ntfy (campo `token` del login). Al guardarlo, los avisos se empiezan a
+     * contar desde ahora: no se muestran los mensajes que el topic tenía antes de iniciar sesión.
+     */
+    fun saveNtfyToken(token: String) {
+        prefs.edit()
+            .putString(KEY_NTFY_TOKEN, token)
+            .putLong(KEY_NTFY_DESDE, System.currentTimeMillis() / 1000)
+            .remove(KEY_NTFY_VISTOS)
+            .apply()
+    }
+    fun getNtfyToken(): String = prefs.getString(KEY_NTFY_TOKEN, "") ?: ""
+
+    /** Hasta dónde ya se leyó el topic: segundo del último mensaje e ids mostrados en ese segundo. */
+    fun getNtfyDesde(): Long = prefs.getLong(KEY_NTFY_DESDE, 0L)
+    fun getNtfyVistos(): Set<String> = prefs.getStringSet(KEY_NTFY_VISTOS, emptySet()) ?: emptySet()
+    fun saveNtfyCursor(desde: Long, vistos: Set<String>) {
+        prefs.edit().putLong(KEY_NTFY_DESDE, desde).putStringSet(KEY_NTFY_VISTOS, HashSet(vistos)).apply()
+    }
 
     fun saveProfile(fullName: String, phone: String, email: String) {
         prefs.edit()

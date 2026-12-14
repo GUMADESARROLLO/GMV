@@ -72,6 +72,7 @@ class PerfilFragment : Fragment() {
             EditarPerfilBottomSheet().show(childFragmentManager, "EditarPerfil")
         }
         view.findViewById<View>(R.id.btn_edit_user).setOnClickListener {
+            com.unimarksa.gmv.notificaciones.NotificacionesWorker.cancelar(requireContext())
             SessionManager.logout()
             startActivity(Intent(requireContext(), LoginActivity::class.java))
             requireActivity().finishAffinity()

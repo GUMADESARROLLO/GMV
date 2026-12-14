@@ -80,9 +80,10 @@ class LoginActivity : AppCompatActivity() {
         ApiService.fetchLogin(
             usuario = usuario,
             contrasena = contrasena,
-            onSuccess = { name, fullName, phone, email ->
+            onSuccess = { name, fullName, phone, email, tokenNtfy ->
                 SessionManager.saveLogin(name, fullName, phone, email)
                 SessionManager.savePassword(contrasena)
+                SessionManager.saveNtfyToken(tokenNtfy)
                 startActivity(Intent(this, DashboardActivity::class.java))
                 finish()
             },
