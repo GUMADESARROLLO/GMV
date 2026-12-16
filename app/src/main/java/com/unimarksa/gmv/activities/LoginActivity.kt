@@ -84,6 +84,7 @@ class LoginActivity : AppCompatActivity() {
                 SessionManager.saveLogin(name, fullName, phone, email)
                 SessionManager.savePassword(contrasena)
                 SessionManager.saveNtfyToken(tokenNtfy)
+                com.unimarksa.gmv.tools.BloqueoSesion.desbloqueada()
                 startActivity(Intent(this, DashboardActivity::class.java))
                 finish()
             },

@@ -28,7 +28,11 @@ class SplashActivity : AppCompatActivity() {
         PagoManager.loadFromDb()
 
         if (SessionManager.isLoggedIn()) {
-            startActivity(Intent(this, SessionScreenActivity::class.java))
+            // Menos de 30 s fuera de la app: entra directo; si no, pantalla de bloqueo
+            val destino = if (com.unimarksa.gmv.tools.BloqueoSesion.requiereVerificacion())
+                SessionScreenActivity::class.java
+            else DashboardActivity::class.java.also { com.unimarksa.gmv.tools.BloqueoSesion.desbloqueada() }
+            startActivity(Intent(this, destino))
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
             finish()
             return
