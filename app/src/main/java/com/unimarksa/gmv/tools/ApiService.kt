@@ -9,6 +9,9 @@ import com.unimarksa.gmv.models.ItemDetalleFactura
 import com.unimarksa.gmv.models.ItemFacturaPendiente
 import com.unimarksa.gmv.models.ItemLoteHistorial
 import com.unimarksa.gmv.models.ItemPedidoCliente
+import com.unimarksa.gmv.models.LineaPedido
+import com.unimarksa.gmv.models.PedidoServidor
+import com.unimarksa.gmv.models.ResultadoEdicion
 import com.unimarksa.gmv.models.ItemPerfilCliente
 import com.unimarksa.gmv.models.ItemProducto
 import com.unimarksa.gmv.models.ItemReciboDetalle
@@ -512,7 +515,7 @@ object ApiService {
         onResult: (List<ItemPedidoCliente>) -> Unit,
         onError: (String) -> Unit
     ) {
-        api.getOrdenesCliente(codCliente).enqueue(object : Callback<JsonElement> {
+        api.getOrdenesCliente(codCliente, ruta = currentUser).enqueue(object : Callback<JsonElement> {
             override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
                 if (!response.isSuccessful) {
                     onError("Error del servidor: ${response.code()}")
@@ -546,11 +549,102 @@ object ApiService {
                     monto = opt("monto") ?: opt("MONTO") ?: opt("total") ?: opt("TOTAL") ?: "0.00",
                     estado = opt("estado") ?: opt("ESTADO") ?: opt("status") ?: "",
                     articulos = opt("articulos") ?: opt("items") ?: opt("cantidad") ?: "0",
-                    cliente = opt("cliente") ?: opt("CLIENTE") ?: opt("nombre") ?: ""
+                    cliente = opt("cliente") ?: opt("CLIENTE") ?: opt("nombre") ?: "",
+                    codCliente = opt("cod_cliente") ?: "",
+                    statusServidor = opt("status") ?: "",
+                    editado = opt("editado") ?: ""
                 )
             )
         }
         return lista
+    }
+
+    /** Pedido del servidor con sus líneas (get_detalle_pedido); null si no existe. */
+    fun fetchDetallePedido(
+        codigo: String,
+        onResult: (PedidoServidor?) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        api.getDetallePedido(codigo).enqueue(object : Callback<JsonElement> {
+            override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
+                if (!response.isSuccessful) { onError("Error del servidor: ${response.code()}"); return }
+                val body = response.body()
+                if (body == null) { onError("Respuesta vacía"); return }
+                try { onResult(parseDetallePedido(body.toString())) }
+                catch (e: Exception) { onError("Error al procesar datos: ${e.message}") }
+            }
+            override fun onFailure(call: Call<JsonElement>, t: Throwable) {
+                onError("Error de conexión: ${t.message}")
+            }
+        })
+    }
+
+    private fun parseDetallePedido(json: String): PedidoServidor? {
+        val array = extractArray(json)
+        if (array.length() == 0) return null
+        val o = array.getJSONObject(0)
+        val lineas = mutableListOf<LineaPedido>()
+        val arr = o.optJSONArray("PEDIDO_LINEAS") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+            val l = arr.getJSONObject(i)
+            lineas += LineaPedido(
+                cantidad = l.optInt("cantidad", 0),
+                articulo = l.optString("articulo"),
+                descripcion = l.optString("descripcion"),
+                bonificado = l.optString("bonificado").trim().ifEmpty { null },
+                subtotal = l.optString("subtotal").replace(",", "").toDoubleOrNull() ?: 0.0
+            )
+        }
+        return PedidoServidor(
+            codigo = o.optString("PEDIDO_NUM"),
+            ruta = o.optString("PEDIDO_RUTA"),
+            status = o.optString("PEDIDO_STATUS"),
+            estado = o.optString("PEDIDO_ESTADO"),
+            codCliente = o.optString("PEDIDO_CLIENTE").trim(),
+            cliente = o.optString("PEDIDO_NOMBRE"),
+            comentario = o.optString("PEDIDO_COMMENT"),
+            lineas = lineas.filter { it.cantidad > 0 && it.articulo.isNotBlank() }
+        )
+    }
+
+    /** Reemplaza las líneas del pedido en el servidor; el servidor lo rechaza si SAC ya lo tomó. */
+    fun actualizarOrden(
+        codigo: String,
+        items: List<OrderItemEntity>,
+        total: Double,
+        subtotal: Double,
+        iva: Double,
+        observaciones: String,
+        onResult: (ResultadoEdicion) -> Unit
+    ) {
+        api.actualizarOrden(
+            code = codigo,
+            ruta = SessionManager.getUsername().uppercase(),
+            orderList = formatearOrderList(items, subtotal, iva, total),
+            orderTotal = String.format(Locale.US, "%.2f", total),
+            comment = observaciones
+        ).enqueue(object : Callback<JsonElement> {
+            override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
+                val body = response.body()?.toString()
+                if (!response.isSuccessful || body == null) {
+                    onResult(ResultadoEdicion.SinConexion("Error del servidor: ${response.code()}"))
+                    return
+                }
+                val o = runCatching { JSONObject(body) }.getOrNull()
+                onResult(when {
+                    o == null -> ResultadoEdicion.SinConexion("Respuesta inválida del servidor")
+                    o.optInt("success", 0) == 1 -> ResultadoEdicion.Actualizado
+                    o.optString("error") == "bloqueado" || o.optString("error") == "no_existe" ->
+                        ResultadoEdicion.Rechazado(o.optString("message", "El pedido ya no se puede modificar."))
+                    o.optString("error") == "datos" ->
+                        ResultadoEdicion.Rechazado(o.optString("message", "El pedido debe tener al menos un artículo."))
+                    else -> ResultadoEdicion.SinConexion(o.optString("message", "No se pudo actualizar el pedido."))
+                })
+            }
+            override fun onFailure(call: Call<JsonElement>, t: Throwable) {
+                onResult(ResultadoEdicion.SinConexion("Sin conexión: ${t.message}"))
+            }
+        })
     }
 
     fun fetchStatArticulo(

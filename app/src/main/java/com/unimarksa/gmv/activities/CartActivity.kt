@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -24,6 +25,13 @@ import java.util.Locale
 
 class CartActivity : AppCompatActivity() {
 
+    companion object {
+        /** Abierto desde Órdenes para editar un pedido (no hay catálogo debajo en la pila). */
+        const val EXTRA_DESDE_ORDENES = "desdeOrdenes"
+    }
+
+    private val desdeOrdenes: Boolean get() = intent.getBooleanExtra(EXTRA_DESDE_ORDENES, false)
+
     private lateinit var binding: ActivityCartBinding
     private lateinit var adapter: CartAdapter
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
@@ -39,7 +47,43 @@ class CartActivity : AppCompatActivity() {
         setupToolbar()
         setupRecyclerView()
         setupListeners()
+        setupSalidaEdicion()
         observeCart()
+    }
+
+    /**
+     * En edición abierta desde Órdenes, salir con atrás pregunta si se descartan los cambios.
+     * Desde el catálogo atrás vuelve al catálogo (la edición sigue abierta).
+     */
+    private fun setupSalidaEdicion() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val ed = CartManager.edicion
+                if (ed == null || !desdeOrdenes) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    return
+                }
+                MaterialAlertDialogBuilder(this@CartActivity)
+                    .setTitle("Salir sin guardar")
+                    .setMessage("Los cambios al pedido ${ed.codigo} se descartarán. El pedido queda como estaba.")
+                    .setPositiveButton("Descartar") { _, _ ->
+                        CartManager.terminarEdicion()
+                        finish()
+                    }
+                    .setNegativeButton("Seguir editando", null)
+                    .show()
+            }
+        })
+    }
+
+    /** En edición desde Órdenes no hay catálogo debajo: se abre para agregar artículos. */
+    private fun seguirComprando() {
+        if (CartManager.edicion != null && desdeOrdenes) {
+            startActivity(Intent(this, CatalogoActivity::class.java))
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+        }
+        finish()
     }
 
     private fun setupToolbar() {
@@ -64,8 +108,8 @@ class CartActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.btnContinueShopping.setOnClickListener { finish() }
-        binding.btnContinueShoppingBottom.setOnClickListener { finish() }
+        binding.btnContinueShopping.setOnClickListener { seguirComprando() }
+        binding.btnContinueShoppingBottom.setOnClickListener { seguirComprando() }
         binding.btnCheckout.setOnClickListener {
             if (CartManager.currentItems.isEmpty()) return@setOnClickListener
             val cliente = CartManager.currentCliente
@@ -113,16 +157,25 @@ class CartActivity : AppCompatActivity() {
     private fun updateUI() {
         val isEmpty = CartManager.currentItems.isEmpty()
         val count = CartManager.currentItems.size
-        binding.tvCartTitle.text = if (count > 0) "Carrito ($count)" else "Carrito"
+        val edicion = CartManager.edicion
+        binding.tvCartTitle.text = when {
+            edicion != null -> "Editando pedido"
+            count > 0 -> "Carrito ($count)"
+            else -> "Carrito"
+        }
         // Cliente del carrito bajo el título: evita armar un pedido para el cliente equivocado
         val cliente = CartManager.currentCliente
-        binding.tvCartCliente.text = cliente?.let { "${it.codCliente} · ${it.nombre}" }.orEmpty()
-        binding.tvCartCliente.visibility = if (cliente != null) View.VISIBLE else View.GONE
+        binding.tvCartCliente.text = when {
+            edicion != null -> "${edicion.codigo} · ${cliente?.nombre.orEmpty()}"
+            else -> cliente?.let { "${it.codCliente} · ${it.nombre}" }.orEmpty()
+        }
+        binding.tvCartCliente.visibility = if (cliente != null || edicion != null) View.VISIBLE else View.GONE
         binding.lytEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
         binding.rvCart.visibility = if (isEmpty) View.GONE else View.VISIBLE
         binding.lytSummary.visibility = if (isEmpty) View.GONE else View.VISIBLE
         binding.summaryDivider.visibility = if (isEmpty) View.GONE else View.VISIBLE
-        binding.btnClear.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        // Vaciar no aplica a un pedido en edición (se quitan artículos uno a uno)
+        binding.btnClear.visibility = if (isEmpty || edicion != null) View.GONE else View.VISIBLE
         updateSummary()
     }
 

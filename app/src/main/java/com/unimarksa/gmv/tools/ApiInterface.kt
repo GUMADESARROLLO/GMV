@@ -62,7 +62,27 @@ interface ApiInterface {
     @GET("api/api.php")
     fun getOrdenesCliente(
         @Query("get_ordenes_cliente") codCliente: String,
+        @Query("ruta") ruta: String,
         @Query("APP_KEY") appKey: String = BuildConfig.APP_KEY
+    ): Call<JsonElement>
+
+    @GET("api/api.php")
+    fun getDetallePedido(
+        @Query("get_detalle_pedido") codigo: String,
+        @Query("APP_KEY") appKey: String = BuildConfig.APP_KEY
+    ): Call<JsonElement>
+
+    /** Reemplaza las líneas de un pedido que SAC aún no toma (status 0). */
+    @FormUrlEncoded
+    @POST("api/api.php")
+    fun actualizarOrden(
+        @Query("update_order") updateOrder: String = "1",
+        @Field("code") code: String,
+        @Field("ruta") ruta: String,
+        @Field("order_list") orderList: String,
+        @Field("order_total") orderTotal: String,
+        @Field("comment") comment: String,
+        @Field("APP_KEY") appKey: String = BuildConfig.APP_KEY
     ): Call<JsonElement>
 
     @GET("api/api.php")

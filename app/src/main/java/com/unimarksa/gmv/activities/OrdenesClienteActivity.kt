@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.tools.BarrasSistema
 import com.unimarksa.gmv.adapters.OrdenesAdapter
@@ -17,6 +18,7 @@ import com.unimarksa.gmv.data.local.AppDatabase
 import com.unimarksa.gmv.data.local.OrderEntity
 import com.unimarksa.gmv.models.ItemPedidoCliente
 import com.unimarksa.gmv.tools.ApiService
+import com.unimarksa.gmv.tools.CartManager
 import com.unimarksa.gmv.tools.FechasRango
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,11 @@ class OrdenesClienteActivity : AppCompatActivity() {
         findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).setOnRefreshListener { cargar(true) }
 
         cargar()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        avisarEdicionPendiente()
     }
 
     override fun onDestroy() {
@@ -188,13 +195,30 @@ class OrdenesClienteActivity : AppCompatActivity() {
         }
     }
 
-    /** Callbacks de Retrofit llegan en el hilo principal. */
+    /**
+     * Une las copias locales con las del servidor por código de pedido: el estado lo manda el
+     * servidor (es lo que SAC ve), la fila local conserva su id para ver el detalle/eliminar.
+     * Callbacks de Retrofit llegan en el hilo principal.
+     */
     private fun aplicarCarga(id: Int, locales: List<ItemPedidoCliente>, remotas: List<ItemPedidoCliente>) {
         if (id != cargaActual || isFinishing || isDestroyed) return
         cargado = true
+        val remotasPorCodigo = remotas.associateBy { it.numero }
+        val unidas = locales.map { local ->
+            val remota = remotasPorCodigo[local.numero] ?: return@map local
+            local.copy(
+                estado = remota.estado,
+                statusServidor = remota.statusServidor,
+                editado = remota.editado,
+                monto = remota.monto,
+                articulos = remota.articulos,
+                codCliente = remota.codCliente.ifEmpty { local.codCliente }
+            )
+        }
+        val codigosLocales = locales.map { it.numero }.toSet()
         todasLasOrdenes.clear()
-        todasLasOrdenes.addAll(locales)
-        todasLasOrdenes.addAll(remotas)
+        todasLasOrdenes.addAll(unidas)
+        todasLasOrdenes.addAll(remotas.filter { it.numero !in codigosLocales })
         findViewById<View>(R.id.lyt_loading).visibility = View.GONE
         actualizarBotonEliminarTodo()
         filtrar()
@@ -231,7 +255,8 @@ class OrdenesClienteActivity : AppCompatActivity() {
                     overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
                 }
             },
-            onDeleteClick = { orden -> eliminarOrden(orden) }
+            onDeleteClick = { orden -> eliminarOrden(orden) },
+            onEditClick = { orden -> editarPedido(orden) }
         )
     }
 
@@ -293,9 +318,10 @@ class OrdenesClienteActivity : AppCompatActivity() {
             displayFmt.format(Date(order.fechaCreacion))
         } catch (_: Exception) { "" }
         val displayNumero = order.codigo.ifEmpty { "LOC-${order.id}" }
+        // Sin dato del servidor solo se sabe si llegó o no ("Pendiente" queda para lo que SAC no ha tomado)
         val estadoDisplay = when {
-            order.estado == "enviado" -> "Completado"
-            order.estado == "pendiente" -> "Pendiente"
+            order.estado == "enviado" -> "Enviado"
+            order.estado == "pendiente" -> "Sin enviar"
             else -> order.estado
         }
         return ItemPedidoCliente(
@@ -307,7 +333,99 @@ class OrdenesClienteActivity : AppCompatActivity() {
             // replace(",", "") posterior lo convertía en 123450
             monto = String.format(Locale.US, "%.2f", order.total),
             articulos = db.orderDao().getItemsByOrderId(order.id).size.toString(),
-            cliente = order.clienteNombre
+            cliente = order.clienteNombre,
+            codCliente = order.clienteCodigo
         )
+    }
+
+    // ── Editar un pedido que SAC aún no procesa ──────────────────────────────
+
+    /**
+     * Pide al servidor el pedido (confirma que sigue pendiente y trae sus líneas) y el cliente
+     * (límite/saldo/moroso para validar), lo carga al carrito y abre el carrito en modo edición.
+     * Sin señal no se puede editar: el estado tiene que confirmarlo el servidor.
+     */
+    private fun editarPedido(orden: ItemPedidoCliente) {
+        val actual = CartManager.edicion
+        if (actual != null && actual.codigo == orden.numero) { abrirCarritoEdicion(); return }
+        if (actual != null) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Edición sin guardar")
+                .setMessage("Tienes cambios sin guardar en el pedido ${actual.codigo}. ¿Descartarlos y editar ${orden.numero}?")
+                .setPositiveButton("Descartar") { _, _ -> CartManager.terminarEdicion(); cargarParaEditar(orden) }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            return
+        }
+        cargarParaEditar(orden)
+    }
+
+    private fun cargarParaEditar(orden: ItemPedidoCliente) {
+        val loading = findViewById<View>(R.id.lyt_loading)
+        loading.visibility = View.VISIBLE
+        fun falla(mensaje: String) {
+            if (isFinishing || isDestroyed) return
+            loading.visibility = View.GONE
+            MaterialAlertDialogBuilder(this)
+                .setTitle("No se pudo abrir el pedido")
+                .setMessage(mensaje)
+                .setPositiveButton("OK", null)
+                .show()
+        }
+
+        ApiService.fetchDetallePedido(
+            codigo = orden.numero,
+            onError = { falla("Necesitas conexión para editar un pedido.\n\n$it") },
+            onResult = { pedido ->
+                when {
+                    pedido == null -> falla("El pedido ${orden.numero} no existe en el servidor.")
+                    pedido.status != "0" -> {
+                        falla("Atención al Cliente ya ${if (pedido.status == "2") "canceló" else "procesó"} este pedido; ya no se puede modificar.")
+                        cargar(true)
+                    }
+                    pedido.lineas.isEmpty() -> falla("No se pudieron leer los artículos del pedido.")
+                    else -> buscarClienteYEditar(orden, pedido, ::falla)
+                }
+            }
+        )
+    }
+
+    private fun buscarClienteYEditar(
+        orden: ItemPedidoCliente,
+        pedido: com.unimarksa.gmv.models.PedidoServidor,
+        falla: (String) -> Unit
+    ) {
+        val cod = orden.codCliente.ifBlank { pedido.codCliente }
+        ApiService.fetchClientes(
+            onError = { falla("Necesitas conexión para editar un pedido.\n\n$it") },
+            onResult = { clientes ->
+                if (isFinishing || isDestroyed) return@fetchClientes
+                val cliente = clientes.firstOrNull { it.codCliente.trim() == cod.trim() }
+                val esMoroso = cliente != null && (cliente.moroso.equals("S", true) ||
+                    cliente.moroso == "1" || cliente.moroso.equals("SI", true))
+                when {
+                    cliente == null -> falla("El cliente $cod no está en tu ruta.")
+                    esMoroso -> falla("El cliente está en estado de morosidad; no se puede modificar el pedido.")
+                    else -> {
+                        findViewById<View>(R.id.lyt_loading).visibility = View.GONE
+                        CartManager.iniciarEdicion(cliente, pedido)
+                        abrirCarritoEdicion()
+                    }
+                }
+            }
+        )
+    }
+
+    private fun abrirCarritoEdicion() {
+        startActivity(Intent(this, CartActivity::class.java).putExtra(CartActivity.EXTRA_DESDE_ORDENES, true))
+        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+    }
+
+    /** Si se salió del carrito sin guardar ni descartar, recuerda que hay una edición abierta. */
+    private fun avisarEdicionPendiente() {
+        val ed = CartManager.edicion ?: return
+        Snackbar.make(findViewById(R.id.swipeRefresh), "Cambios sin guardar en ${ed.codigo}", Snackbar.LENGTH_LONG)
+            .setAction("Continuar") { abrirCarritoEdicion() }
+            .show()
     }
 }

@@ -21,7 +21,9 @@ import java.util.Locale
 class OrdenesAdapter(
     items: List<ItemPedidoCliente>,
     private val onItemClick: (ItemPedidoCliente) -> Unit = {},
-    private val onDeleteClick: (ItemPedidoCliente) -> Unit = {}
+    private val onDeleteClick: (ItemPedidoCliente) -> Unit = {},
+    /** Solo se muestra en pedidos que el servidor reporta pendientes (SAC aún no los toma). */
+    private val onEditClick: (ItemPedidoCliente) -> Unit = {}
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     /** Agrupación de estados para el chip de la fila. */
@@ -78,7 +80,8 @@ class OrdenesAdapter(
         val articulos = item.articulos.trim().toIntOrNull() ?: 0
         val pie = listOfNotNull(
             fecha.takeIf { it.isNotBlank() },
-            if (articulos > 0) "$articulos artículo${if (articulos == 1) "" else "s"}" else null
+            if (articulos > 0) "$articulos artículo${if (articulos == 1) "" else "s"}" else null,
+            if (item.editado.isNotBlank()) "Editado" else null
         ).joinToString(" · ")
 
         holder.llenar(
@@ -97,6 +100,12 @@ class OrdenesAdapter(
         holder.btnEliminar.visibility = if (esLocal) View.VISIBLE else View.GONE
         holder.btnEliminar.contentDescription = "Eliminar orden"
         holder.btnEliminar.setOnClickListener(if (esLocal) View.OnClickListener { onDeleteClick(item) } else null)
+
+        // Editar: reutiliza el botón de adjuntar de la tarjeta con el ícono de lápiz
+        holder.btnAdjuntar.setImageResource(R.drawable.ic_edit_pedido)
+        holder.btnAdjuntar.contentDescription = "Editar pedido ${item.numero}"
+        holder.btnAdjuntar.visibility = if (item.editable) View.VISIBLE else View.GONE
+        holder.btnAdjuntar.setOnClickListener(if (item.editable) View.OnClickListener { onEditClick(item) } else null)
     }
 
     override fun getItemCount() = filas.size
@@ -122,7 +131,7 @@ class OrdenesAdapter(
             val e = estado.trim()
             return when {
                 e.isEmpty() -> CategoriaEstado.SIN_ESTADO
-                e.contains("pend", true) -> CategoriaEstado.PENDIENTE
+                e.contains("pend", true) || e.contains("sin enviar", true) -> CategoriaEstado.PENDIENTE
                 e.contains("anul", true) || e.contains("cancel", true) ||
                     e.contains("rechaz", true) || e.contains("elimin", true) -> CategoriaEstado.ANULADA
                 else -> CategoriaEstado.ENVIADA

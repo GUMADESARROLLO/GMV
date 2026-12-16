@@ -34,4 +34,13 @@ interface OrderDao {
 
     @Query("UPDATE orders SET estado = :estado WHERE id = :id")
     suspend fun updateEstado(id: Long, estado: String)
+
+    @Query("SELECT * FROM orders WHERE codigo = :codigo LIMIT 1")
+    suspend fun getOrderByCodigo(codigo: String): OrderEntity?
+
+    @Query("DELETE FROM order_items WHERE orderId = :orderId")
+    suspend fun deleteItemsByOrderId(orderId: Long)
+
+    @Query("UPDATE orders SET total = :total, observaciones = :observaciones, estado = 'enviado' WHERE id = :id")
+    suspend fun updateResumen(id: Long, total: Double, observaciones: String)
 }

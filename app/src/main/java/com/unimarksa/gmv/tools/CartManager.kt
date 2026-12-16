@@ -10,11 +10,14 @@ import com.unimarksa.gmv.data.local.OrderItemEntity
 import com.unimarksa.gmv.models.ItemCarrito
 import com.unimarksa.gmv.models.ItemCliente
 import com.unimarksa.gmv.models.ItemProducto
+import com.unimarksa.gmv.models.PedidoServidor
+import com.unimarksa.gmv.models.ResultadoEdicion
 import com.unimarksa.gmv.tools.ApiService
 import com.unimarksa.gmv.tools.SessionManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 object CartManager {
     private val _items = MutableLiveData<MutableList<ItemCarrito>>(mutableListOf())
@@ -30,6 +33,16 @@ object CartManager {
         private set
 
     private var currentCartId: Long? = null
+
+    /** Pedido ya enviado que se está modificando (null = carrito normal). */
+    data class Edicion(val codigo: String, val observaciones: String)
+
+    /**
+     * En edición las líneas viven solo en memoria (currentCartId = null): no se mezclan con el
+     * borrador del cliente en Room, y si la app se cierra el pedido del servidor queda intacto.
+     */
+    var edicion: Edicion? = null
+        private set
     private val scope = CoroutineScope(Dispatchers.IO)
     private var db: AppDatabase? = null
     private var deviceHash: Int = 0
@@ -52,6 +65,8 @@ object CartManager {
 
     fun switchToClient(cliente: ItemCliente) {
         val database = db ?: return
+        // Empezar un pedido nuevo descarta una edición a medias
+        if (edicion != null) terminarEdicion()
         // Save current cart items to Room
         saveCurrentCart()
         // Set current cliente with real data
@@ -158,17 +173,7 @@ object CartManager {
                 observaciones = observaciones
             )
             val orderId = database.orderDao().insertOrder(order)
-            val orderItems = cartItems.map { item ->
-                OrderItemEntity(
-                    orderId = orderId,
-                    codArticulo = item.producto.codArticulo,
-                    nombre = item.producto.nombre,
-                    cantidad = item.cantidad.toInt(),
-                    precio = item.producto.precio.replace(",", "").toDoubleOrNull() ?: 0.0,
-                    lineaSubtotal = item.subtotal,
-                    bonificado = item.selectedBonificado
-                )
-            }
+            val orderItems = cartItems.map { it.toOrderItemEntity(orderId) }
             database.orderDao().insertItems(orderItems)
             // Clear cart
             cartIdToDelete?.let { id ->
@@ -206,6 +211,86 @@ object CartManager {
         currentCartId = null
     }
 
+    // ── Edición de un pedido que SAC aún no procesa ──────────────────────────
+
+    /**
+     * Carga las líneas del pedido del servidor al carrito (precio = el del pedido original).
+     * El borrador del cliente que hubiera en pantalla se guarda antes en Room. Hilo principal.
+     */
+    fun iniciarEdicion(cliente: ItemCliente, pedido: PedidoServidor) {
+        saveCurrentCart()
+        currentCartId = null
+        currentCliente = cliente
+        edicion = Edicion(pedido.codigo, pedido.comentario)
+        val lineas = pedido.lineas.map { l ->
+            val producto = ItemProducto(
+                nombre = l.descripcion,
+                sku = l.articulo,
+                codArticulo = l.articulo,
+                cantidad = "",          // existencia desconocida: no limita la cantidad
+                precio = String.format(Locale.US, "%.4f", l.subtotal / l.cantidad)
+            )
+            ItemCarrito(producto = producto, cantidad = l.cantidad.toDouble(), selectedBonificado = l.bonificado)
+        }
+        _items.value = lineas.toMutableList()
+        _cartCount.value = lineas.size
+    }
+
+    /** Sale de la edición sin guardar (o después de guardar). */
+    fun terminarEdicion() {
+        edicion = null
+        currentCliente = null
+        currentCartId = null
+        _items.postValue(mutableListOf())
+        _cartCount.postValue(0)
+    }
+
+    /**
+     * Envía las líneas actuales como reemplazo del pedido en edición. Si el servidor lo acepta se
+     * actualiza la copia local (si existe) y se sale de la edición; si no, el carrito queda igual
+     * para reintentar o descartar. [onResult] llega en el hilo principal.
+     */
+    fun guardarEdicion(observaciones: String, onResult: (ResultadoEdicion) -> Unit) {
+        val ed = edicion ?: return
+        val cartItems = currentItems
+        if (cartItems.isEmpty()) {
+            onResult(ResultadoEdicion.Rechazado("El pedido debe tener al menos un artículo."))
+            return
+        }
+        val orderItems = cartItems.map { it.toOrderItemEntity(0) }
+        val orderTotal = total
+        ApiService.actualizarOrden(
+            codigo = ed.codigo,
+            items = orderItems,
+            total = orderTotal,
+            subtotal = subtotal,
+            iva = iva,
+            observaciones = observaciones
+        ) { resultado ->
+            if (resultado is ResultadoEdicion.Actualizado) {
+                val database = db
+                if (database != null) scope.launch {
+                    val local = database.orderDao().getOrderByCodigo(ed.codigo) ?: return@launch
+                    database.orderDao().deleteItemsByOrderId(local.id)
+                    database.orderDao().insertItems(orderItems.map { it.copy(orderId = local.id) })
+                    database.orderDao().updateResumen(local.id, orderTotal, observaciones)
+                }
+                terminarEdicion()
+            }
+            onResult(resultado)
+        }
+    }
+
+    private fun ItemCarrito.toOrderItemEntity(orderId: Long) = OrderItemEntity(
+        orderId = orderId,
+        codArticulo = producto.codArticulo,
+        nombre = producto.nombre,
+        cantidad = cantidad.toInt(),
+        precio = producto.precio.replace(",", "").toDoubleOrNull() ?: 0.0,
+        lineaSubtotal = subtotal,
+        bonificado = selectedBonificado
+    )
+
     val subtotal: Double
         get() = currentItems.sumOf { it.subtotal }
 
@@ -232,6 +317,7 @@ object CartManager {
 
     private fun persistItem(item: ItemCarrito) {
         val database = db ?: return
+        if (edicion != null) return
         var cartId = currentCartId
         scope.launch {
             if (cartId == null) {

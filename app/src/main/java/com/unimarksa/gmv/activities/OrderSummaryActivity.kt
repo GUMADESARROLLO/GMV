@@ -21,6 +21,7 @@ import com.squareup.picasso.Picasso
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.tools.BarrasSistema
 import com.unimarksa.gmv.databinding.ActivityOrderSummaryBinding
+import com.unimarksa.gmv.models.ResultadoEdicion
 import com.unimarksa.gmv.tools.CartManager
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -72,7 +73,10 @@ class OrderSummaryActivity : AppCompatActivity() {
     }
 
     private fun setupOrderInfo() {
-        binding.tvOrderCode.text = CartManager.generarCodigoPedido()
+        // En edición se conserva el código del pedido y su nota original
+        val edicion = CartManager.edicion
+        binding.tvOrderCode.text = edicion?.codigo ?: CartManager.generarCodigoPedido()
+        if (edicion != null) notas = edicion.observaciones
 
         val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "NI"))
         binding.tvOrderDate.text = dateFmt.format(Date())
@@ -114,7 +118,7 @@ class OrderSummaryActivity : AppCompatActivity() {
 
         // Enviar deslizando (igual que recibos y solicitudes): el gesto ya es la confirmación
         val deslizar = binding.btnConfirm
-        deslizar.texto = "Enviar el pedido"
+        deslizar.texto = if (CartManager.edicion != null) "Guardar cambios" else "Enviar el pedido"
         deslizar.onConfirmado = {
             if (CartManager.currentItems.isEmpty() || CartManager.currentCliente == null) {
                 // submitOrder no haría nada y el control quedaría girando
@@ -124,6 +128,8 @@ class OrderSummaryActivity : AppCompatActivity() {
                     .setMessage("El carrito está vacío o no hay un cliente seleccionado.")
                     .setPositiveButton("OK", null)
                     .show()
+            } else if (CartManager.edicion != null) {
+                guardarCambios()
             } else {
                 enviarPedido()
             }
@@ -196,6 +202,58 @@ class OrderSummaryActivity : AppCompatActivity() {
                 }
             }
         )
+    }
+
+    /** Reemplaza el pedido en el servidor; solo se aplica si SAC aún no lo toma. */
+    private fun guardarCambios() {
+        val deslizar = binding.btnConfirm
+        val codigo = CartManager.edicion?.codigo.orEmpty()
+        deslizar.cargando = true
+        deslizar.texto = "Guardando…"
+        binding.btnEdit.isEnabled = false
+        binding.btnBack.isEnabled = false
+
+        CartManager.guardarEdicion(notas) { resultado ->
+            if (isFinishing || isDestroyed) return@guardarEdicion
+            deslizar.cargando = false
+            when (resultado) {
+                ResultadoEdicion.Actualizado -> MaterialAlertDialogBuilder(this)
+                    .setTitle("Pedido actualizado")
+                    .setMessage("El pedido $codigo se actualizó. Atención al Cliente verá los cambios.")
+                    .setCancelable(false)
+                    .setPositiveButton("Ver órdenes") { _, _ -> irAOrdenes() }
+                    .show()
+                is ResultadoEdicion.Rechazado -> MaterialAlertDialogBuilder(this)
+                    .setTitle("No se aplicaron los cambios")
+                    .setMessage(resultado.mensaje)
+                    .setCancelable(false)
+                    .setPositiveButton("Entendido") { _, _ ->
+                        CartManager.terminarEdicion()
+                        irAOrdenes()
+                    }
+                    .show()
+                is ResultadoEdicion.SinConexion -> {
+                    // Los cambios siguen en el carrito: se puede reintentar cuando haya señal
+                    deslizar.reiniciar()
+                    deslizar.texto = "Guardar cambios"
+                    binding.btnEdit.isEnabled = true
+                    binding.btnBack.isEnabled = true
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("No se pudo guardar")
+                        .setMessage("${resultado.mensaje}\n\nTus cambios siguen aquí; vuelve a intentarlo cuando tengas señal.")
+                        .setPositiveButton("Reintentar") { _, _ -> guardarCambios() }
+                        .setNegativeButton("Más tarde", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun irAOrdenes() {
+        // CLEAR_TOP recrea Órdenes (vuelve a consultar el servidor) y cierra carrito/resumen
+        startActivity(Intent(this, OrdenesClienteActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
+        finish()
     }
 
     private fun irAlInicio() {
