@@ -87,24 +87,37 @@ class DashboardActivity : AppCompatActivity() {
         val tvClientes = findViewById<android.widget.TextView>(R.id.tv_nav_clientes_title)
         val tvPerfil = findViewById<android.widget.TextView>(R.id.tv_nav_perfil_title)
 
-        val activeColor = ContextCompat.getColor(this, R.color.nav_active_icon)
-        val inactiveColor = ContextCompat.getColor(this, R.color.nav_inactive_icon)
-        val activeTextColor = ContextCompat.getColor(this, R.color.nav_active_text)
+        val activeTextColor = ContextCompat.getColor(this, R.color.umk_paper)
+        val inactiveColor = ContextCompat.getColor(this, R.color.nav_texto_inactivo)
+        val btnBuscar = findViewById<View>(R.id.btn_nav_buscar)
+        btnBuscar.setOnClickListener { if (!isSearchOpen) openSearch() }
 
         val tabs = listOf(navArticulos, navClientes, navPerfil)
         val iconViews = listOf(ivArticulos, ivClientes, ivPerfil)
         val textViews = listOf(tvArticulos, tvClientes, tvPerfil)
+        val raiz = findViewById<android.view.ViewGroup>(R.id.main_content)
+        var primeraVez = true
 
+        // Estilo isla oscura: la activa lleva píldora + ícono; las demás solo la etiqueta.
+        // El ancho de las pestañas y del botón de búsqueda cambia con una transición corta.
         fun setActive(tab: Int) {
+            if (!primeraVez && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                android.transition.TransitionManager.beginDelayedTransition(
+                    raiz,
+                    android.transition.AutoTransition().setDuration(200)
+                        .excludeTarget(R.id.tab_coordinator_layout, true)
+                        .excludeChildren(R.id.tab_coordinator_layout, true)
+                )
+            }
+            primeraVez = false
             tabs.forEachIndexed { i, tabLayout ->
                 val isActive = i == tab
-                // Etiquetas siempre visibles; la activa se distingue por color y peso
-                textViews[i].setTextColor(if (isActive) activeTextColor else inactiveColor)
-                textViews[i].typeface = android.graphics.Typeface.create(
-                    textViews[i].typeface, if (isActive) 700 else 500, false)
-                iconViews[i].setColorFilter(if (isActive) activeColor else inactiveColor)
                 tabLayout.isSelected = isActive
+                iconViews[i].visibility = if (isActive) View.VISIBLE else View.GONE
+                textViews[i].setTextColor(if (isActive) activeTextColor else inactiveColor)
             }
+            // Perfil no filtra nada: sin botón de búsqueda
+            btnBuscar.visibility = if (tab == 2) View.GONE else View.VISIBLE
             if (!isSearchOpen) toolbar.title = getTabTitle(tab)
         }
 
@@ -189,10 +202,6 @@ class DashboardActivity : AppCompatActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_search -> {
-                openSearch()
-                true
-            }
             R.id.action_cart -> {
                 startActivity(Intent(this, CartActivity::class.java))
                 overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
@@ -221,20 +230,21 @@ class DashboardActivity : AppCompatActivity() {
         notifySearch("")
     }
 
-    private fun attachScrollBehavior(position: Int) {
+    private fun attachScrollBehavior(position: Int, intentos: Int = 0) {
         currentScrollListener?.let {
             (currentScrollableView as? RecyclerView)?.removeOnScrollListener(it)
         }
+        (currentScrollableView as? NestedScrollView)?.setOnScrollChangeListener(null as NestedScrollView.OnScrollChangeListener?)
         currentScrollListener = null
         currentScrollableView = null
         isNavHidden = false
         floatingNav.translationY = 0f
 
         val adapter = viewPager.adapter as ViewPagerAdapter
-        val fragment = adapter.getItem(position)
-        val view = fragment.view
+        val view = adapter.fragmentEn(position)?.view
         if (view == null) {
-            viewPager.post { attachScrollBehavior(position) }
+            // La vista aún no existe: reintentar unos pocos frames (antes reintentaba sin fin)
+            if (intentos < 10) viewPager.postDelayed({ attachScrollBehavior(position, intentos + 1) }, 50)
             return
         }
 
@@ -270,15 +280,16 @@ class DashboardActivity : AppCompatActivity() {
         if (isNavHidden) return
         isNavHidden = true
         floatingNav.post {
-            val offset = floatingNav.height + 16
-            floatingNav.animate().translationY(offset.toFloat()).setDuration(200).start()
+            // Alto + margen inferior, para que no quede asomando en pantallas de alta densidad
+            val margen = (floatingNav.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+            val offset = floatingNav.height + margen + (8 * resources.displayMetrics.density)
+            floatingNav.animate().translationY(offset).setDuration(200).start()
         }
     }
 
     private fun notifySearch(query: String) {
         val adapter = viewPager.adapter as ViewPagerAdapter
-        val fragment = adapter.getItem(viewPager.currentItem)
-        (fragment as? Searchable)?.onSearchQuery(query)
+        (adapter.fragmentEn(viewPager.currentItem) as? Searchable)?.onSearchQuery(query)
     }
 
     private fun setupCartObserver() {

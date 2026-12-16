@@ -121,6 +121,10 @@
     <color name="nav_inactive_icon">@color/umk_ink_muted</color>
     <color name="nav_active_icon">@color/umk_royal</color>
     <color name="nav_active_text">@color/umk_royal</color>
+    <!-- Isla de navegación oscura (Dashboard) -->
+    <color name="nav_isla_bg">#F21B2766</color>
+    <color name="nav_tab_activo">#3D4C8C</color>
+    <color name="nav_texto_inactivo">#C7FFFFFF</color>
 
     <!-- Recibos Colector palette -->
     <color name="brand_primary">@color/umk_royal</color>
