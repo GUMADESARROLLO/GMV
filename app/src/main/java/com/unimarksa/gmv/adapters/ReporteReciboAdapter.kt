@@ -1,16 +1,14 @@
 package com.unimarksa.gmv.adapters
 
-import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.models.ItemReporteRecibo
 import com.unimarksa.gmv.tools.FechasRango
+import com.unimarksa.gmv.tools.TarjetaEstado
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -38,17 +36,6 @@ class ReporteReciboAdapter(
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
     private var filas: List<Fila> = agrupar(items)
 
-    class ReciboVH(view: View) : RecyclerView.ViewHolder(view) {
-        val cardRecibo: View = view.findViewById(R.id.cardRecibo)
-        val tvClientName: TextView = view.findViewById(R.id.tvClientName)
-        val tvClientCode: TextView = view.findViewById(R.id.tvClientCode)
-        val tvMonto: TextView = view.findViewById(R.id.tvMonto)
-        val tvFechaRecibo: TextView = view.findViewById(R.id.tvFechaRecibo)
-        val tvEstado: TextView = view.findViewById(R.id.tvEstado)
-        val btnAttach: ImageButton = view.findViewById(R.id.btnAttach)
-        val btnDelete: ImageButton = view.findViewById(R.id.btnDelete)
-    }
-
     class DiaVH(view: View) : RecyclerView.ViewHolder(view) {
         val titulo: TextView = view.findViewById(R.id.tvDiaTitulo)
         val conteo: TextView = view.findViewById(R.id.tvDiaConteo)
@@ -66,7 +53,7 @@ class ReporteReciboAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_reporte_dia, parent, false))
-        else ReciboVH(inflater.inflate(R.layout.item_recibo, parent, false))
+        else TarjetaEstado(inflater.inflate(R.layout.item_tarjeta_estado, parent, false))
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -80,7 +67,7 @@ class ReporteReciboAdapter(
                     "${fila.titulo}, ${holder.conteo.text}, total C$ ${fmt.format(fila.total)}"
             }
             is Fila.Recibo -> try {
-                bindRecibo(holder as ReciboVH, fila.item)
+                bindRecibo(holder as TarjetaEstado, fila.item)
             } catch (_: Exception) { }
         }
     }
@@ -92,48 +79,43 @@ class ReporteReciboAdapter(
         return (filas.getOrNull(pos) as? Fila.Recibo)?.item
     }
 
-    private fun bindRecibo(holder: ReciboVH, item: ItemReporteRecibo) {
-        val ctx = holder.itemView.context
+    /**
+     * N.º de recibo y cliente arriba; chip solo si está anulado. Abajo fecha y código del
+     * cliente; el monto en verde (dinero recibido), o gris tachado si está anulado.
+     */
+    private fun bindRecibo(holder: TarjetaEstado, item: ItemReporteRecibo) {
         val anulado = esAnulado(item)
 
         // "00123 - NOMBRE - RUC J0310..." → "NOMBRE"
         val nombre = item.nombreCliente.replace(Regex("^\\d+\\s*-\\s*"), "")
             .replace(Regex("\\s+-\\s*RUC.*"), "").trim()
-        holder.tvClientName.text = nombre.ifEmpty { "Cliente" }
-
         val codigo = item.codCliente.replace(Regex("[^\\d]"), "").ifEmpty { item.codCliente }
         val numero = item.recibo.replace("#", "").trim()
-        holder.tvClientCode.text = listOfNotNull(
-            codigo.takeIf { it.isNotBlank() }?.let { "Cód. $it" },
-            numero.takeIf { it.isNotBlank() }?.let { "Rec. #$it" }
-        ).joinToString(" · ")
-
-        // Verde = dinero recibido; anulado no suma al total: gris y tachado
-        holder.tvMonto.text = "C$ ${fmt.format(monto(item.orderTotal))}"
-        holder.tvMonto.setTextColor(ContextCompat.getColor(ctx, if (anulado) R.color.umk_ink_muted else R.color.umk_success))
-        holder.tvMonto.paintFlags = if (anulado) holder.tvMonto.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
-        else holder.tvMonto.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
-
-        // Fecha del recibo bajo el monto
         val fecha = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
-        holder.tvFechaRecibo.text = fecha
-        holder.tvFechaRecibo.visibility = if (fecha.isNotBlank()) View.VISIBLE else View.GONE
 
-        // Chip de estado solo para anulados (tint sobre la forma píldora, no setBackgroundColor)
-        holder.tvEstado.visibility = if (anulado) View.VISIBLE else View.GONE
-        if (anulado) {
-            holder.tvEstado.text = "Anulado"
-            holder.tvEstado.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.status_cancel_bg)
-            holder.tvEstado.setTextColor(ContextCompat.getColor(ctx, R.color.status_cancel_text))
-        }
+        holder.llenar(
+            iconoRes = R.drawable.ic_receipt_long,
+            titulo = if (numero.isNotBlank()) "Recibo #$numero" else "Recibo",
+            subtitulo = nombre.ifEmpty { "Cliente" },
+            chip = if (anulado) TarjetaEstado.chip("Anulado", TarjetaEstado.CANCELADO) else null,
+            pie = listOfNotNull(
+                fecha.takeIf { it.isNotBlank() },
+                codigo.takeIf { it.isNotBlank() }?.let { "Cód. $it" }
+            ).joinToString(" · "),
+            monto = "C$ ${fmt.format(monto(item.orderTotal))}",
+            colorMonto = if (anulado) R.color.umk_ink_muted else R.color.umk_success,
+            montoTachado = anulado
+        )
 
         // Un recibo ya anulado no se puede volver a eliminar
-        holder.btnDelete.visibility = if (anulado || onDelete == null) View.GONE else View.VISIBLE
+        holder.btnEliminar.visibility = if (anulado || onDelete == null) View.GONE else View.VISIBLE
+        holder.btnEliminar.contentDescription = "Eliminar recibo"
+        holder.btnAdjuntar.visibility = if (onAttach == null) View.GONE else View.VISIBLE
 
         // Se resuelve el recibo al momento del click (la posición capturada en bind queda desfasada)
-        holder.btnDelete.setOnClickListener { reciboEn(holder)?.let { onDelete?.invoke(it) } }
-        holder.btnAttach.setOnClickListener { reciboEn(holder)?.let { onAttach?.invoke(it) } }
-        holder.cardRecibo.setOnClickListener { reciboEn(holder)?.let(onClick) }
+        holder.btnEliminar.setOnClickListener { reciboEn(holder)?.let { onDelete?.invoke(it) } }
+        holder.btnAdjuntar.setOnClickListener { reciboEn(holder)?.let { onAttach?.invoke(it) } }
+        holder.card.setOnClickListener { reciboEn(holder)?.let(onClick) }
     }
 
     override fun getItemCount() = filas.size

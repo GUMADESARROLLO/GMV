@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fila de factura: tarjeta blanca con borde línea (mismo estilo que item_solicitud) -->
+<!-- Fila de factura: tarjeta blanca con borde línea (mismo estilo que item_tarjeta_estado) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardFactura"

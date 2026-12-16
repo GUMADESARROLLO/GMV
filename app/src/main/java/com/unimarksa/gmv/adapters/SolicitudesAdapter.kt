@@ -4,11 +4,11 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.models.SolicitudItem
 import com.unimarksa.gmv.tools.FechasRango
+import com.unimarksa.gmv.tools.TarjetaEstado
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -31,17 +31,6 @@ class SolicitudesAdapter(
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
     private val filas: List<Fila> = agrupar(items)
 
-    class SolicitudVH(view: View) : RecyclerView.ViewHolder(view) {
-        val cardSolicitud: View = view.findViewById(R.id.cardSolicitud)
-        val tvClientName: TextView = view.findViewById(R.id.tvClientName)
-        val tvMotivo: TextView = view.findViewById(R.id.tvMotivo)
-        val tvMonto: TextView = view.findViewById(R.id.tvMonto)
-        val tvFecha: TextView = view.findViewById(R.id.tvFecha)
-        val tvEstado: TextView = view.findViewById(R.id.tvEstado)
-        val ivHora: View = view.findViewById(R.id.ivHora)
-        val tvHora: TextView = view.findViewById(R.id.tvHora)
-    }
-
     class DiaVH(view: View) : RecyclerView.ViewHolder(view) {
         val titulo: TextView = view.findViewById(R.id.tvDiaTitulo)
         val conteo: TextView = view.findViewById(R.id.tvDiaConteo)
@@ -53,7 +42,7 @@ class SolicitudesAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_reporte_dia, parent, false))
-        else SolicitudVH(inflater.inflate(R.layout.item_solicitud, parent, false))
+        else TarjetaEstado(inflater.inflate(R.layout.item_tarjeta_estado, parent, false))
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -66,37 +55,54 @@ class SolicitudesAdapter(
                 holder.itemView.contentDescription =
                     "${fila.titulo}, ${holder.conteo.text}, total C$ ${fmt.format(fila.total)}"
             }
-            is Fila.Solicitud -> bindSolicitud(holder as SolicitudVH, fila.item)
+            is Fila.Solicitud -> bindSolicitud(holder as TarjetaEstado, fila.item)
         }
     }
 
-    private fun bindSolicitud(holder: SolicitudVH, item: SolicitudItem) {
-        val ctx = holder.itemView.context
+    /**
+     * Cliente (hasta 2 líneas, sin cortar el nombre) y n.º de solicitud arriba; en medio
+     * límite actual → límite solicitado; abajo fecha/hora y cuánto sube el límite.
+     * La justificación (motivo) puede ser larga: se ve al abrir la solicitud, no en la lista.
+     */
+    private fun bindSolicitud(holder: TarjetaEstado, item: SolicitudItem) {
+        val nuevo = monto(item.monto)
+        val actual = monto(item.limiteActual)
 
-        holder.tvClientName.text = item.cliente.ifEmpty { "Cliente" }
-        holder.tvMotivo.text = item.motivo.ifEmpty { "Sin motivo" }
-        holder.tvMonto.text = "C$ ${fmt.format(monto(item.monto))}"
-
-        // Fecha de la solicitud bajo el monto; abajo solo la hora (si viene)
-        val fecha = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
-        holder.tvFecha.text = fecha
-        holder.tvFecha.visibility = if (fecha.isNotBlank()) View.VISIBLE else View.GONE
-
-        val hora = horaDe(item.fecha)
-        holder.tvHora.text = hora.orEmpty()
-        holder.tvHora.visibility = if (hora != null) View.VISIBLE else View.GONE
-        holder.ivHora.visibility = if (hora != null) View.VISIBLE else View.GONE
-
-        val (texto, bg, fg) = when (estadoDe(item.estado)) {
-            Estado.APROBADA -> Triple("Aprobada", R.color.status_active_bg, R.color.status_active_text)
-            Estado.RECHAZADA -> Triple("Rechazada", R.color.status_cancel_bg, R.color.status_cancel_text)
-            Estado.PENDIENTE -> Triple("Pendiente", R.color.status_pending_bg, R.color.status_pending_text)
+        val chip = when (estadoDe(item.estado)) {
+            Estado.APROBADA -> TarjetaEstado.chip("Aprobada", TarjetaEstado.ACTIVO)
+            Estado.RECHAZADA -> TarjetaEstado.chip("Rechazada", TarjetaEstado.CANCELADO)
+            Estado.PENDIENTE -> TarjetaEstado.chip("Pendiente", TarjetaEstado.PENDIENTE)
         }
-        holder.tvEstado.text = texto
-        holder.tvEstado.backgroundTintList = ContextCompat.getColorStateList(ctx, bg)
-        holder.tvEstado.setTextColor(ContextCompat.getColor(ctx, fg))
+        val fecha = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
+        val pie = listOfNotNull(fecha.takeIf { it.isNotBlank() }, horaDe(item.fecha)).joinToString(" · ")
 
-        holder.cardSolicitud.setOnClickListener { onClick(item) }
+        // Lo que sube el límite; si no hay límite actual, se muestra el monto solicitado
+        val exceso = nuevo - actual
+        val (montoTexto, colorMonto) = if (actual > 0 && exceso > 0)
+            "+C$ ${fmt.format(exceso)}" to R.color.umk_success
+        else "C$ ${fmt.format(nuevo)}" to R.color.umk_ink
+
+        holder.llenar(
+            iconoRes = R.drawable.ic_arrow_up,
+            titulo = item.cliente.ifEmpty { "Cliente" },
+            subtitulo = listOfNotNull(
+                item.id.takeIf { it.isNotBlank() }?.let { "#$it" },
+                item.codCliente.takeIf { it.isNotBlank() }?.let { "Cód. $it" }
+            ).joinToString(" · "),
+            lineasTitulo = 2,
+            chip = chip,
+            pie = pie,
+            monto = montoTexto,
+            colorMonto = colorMonto,
+            conReloj = pie.isNotBlank(),
+            flujo = TarjetaEstado.Flujo(
+                origenEtiqueta = "Límite",
+                origen = "C$ ${fmt.format(actual)}",
+                destinoEtiqueta = "Nuevo",
+                destino = "C$ ${fmt.format(nuevo)}"
+            )
+        )
+        holder.card.setOnClickListener { onClick(item) }
     }
 
     override fun getItemCount() = filas.size
