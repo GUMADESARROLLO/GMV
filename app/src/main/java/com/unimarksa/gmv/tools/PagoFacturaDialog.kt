@@ -38,10 +38,15 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
         pctCancelacion = cancelacion
     }
 
-    /** Regla de negocio: una factura vencida no aplica a ningún descuento. */
+    /**
+     * Regla de negocio: una factura vencida no aplica a ningún descuento, salvo que la factura
+     * traiga DESC_EXCEPCION = true: entonces sí aplica el descuento por cancelación.
+     */
     private var vencida = false
+    private var excepcionCancelacion = false
 
     fun setVencida(v: Boolean) { vencida = v }
+    fun setExcepcionCancelacion(e: Boolean) { excepcionCancelacion = e }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.dialog_pago_factura, container, false)
@@ -116,13 +121,10 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
         }
 
         val tvEtiquetaDescuento = view.findViewById<TextView>(R.id.tv_etiqueta_descuento)
-        fun pintarEtiquetaDescuento(pct: Double) {
-            if (vencida && selectedAction != "abono" && (pctContado > 0 || pctCancelacion > 0)) {
-                tvEtiquetaDescuento.text = "Descuento · factura vencida"
-                return
-            }
-            if (pct <= 0) { tvEtiquetaDescuento.text = "Descuento"; return }
-            val pctTexto = "${"%.2f".format(java.util.Locale.US, pct).trimEnd('0').trimEnd('.')}%"
+        fun pintarEtiquetaDescuento(pct: Double, bloqueadoPorVencida: Boolean) {
+            // Vencida sin excepción: se muestra "Descuento 0%" (el 0% en negrita, igual que un % normal)
+            if (pct <= 0 && !bloqueadoPorVencida) { tvEtiquetaDescuento.text = "Descuento"; return }
+            val pctTexto = "${"%.2f".format(java.util.Locale.US, pct).trimEnd('0').trimEnd('.').ifEmpty { "0" }}%"
             tvEtiquetaDescuento.text = android.text.SpannableString("Descuento $pctTexto").apply {
                 setSpan(
                     android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
@@ -188,12 +190,13 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
             styleAsUnselected(btnCancelacion)
             styleAsUnselected(btnContado)
             // El descuento es el % del cliente sobre el total de la factura; Abono no lleva descuento.
-            val pct = when {
-                vencida -> 0.0
-                action == "contado" -> pctContado
-                action == "cancelacion" -> pctCancelacion
+            val pctCliente = when (action) {
+                "contado" -> pctContado
+                "cancelacion" -> pctCancelacion
                 else -> 0.0
             }
+            val permitido = !vencida || (action == "cancelacion" && excepcionCancelacion)
+            val pct = if (permitido) pctCliente else 0.0
             when (action) {
                 "abono" -> styleAsSelected(btnAbono)
                 "cancelacion" -> styleAsSelected(btnCancelacion)
@@ -201,7 +204,7 @@ class PagoFacturaDialog : BottomSheetDialogFragment() {
             }
             values[FIELD_DESCUENTO] = dos(Math.round(saldo * pct) / 100.0)
             if (action == "abono") values[FIELD_RECIBIDO] = "0.00" else recalcularRecibido()
-            pintarEtiquetaDescuento(pct)
+            pintarEtiquetaDescuento(pct, bloqueadoPorVencida = pctCliente > 0 && !permitido)
             updateDisplay()
         }
 

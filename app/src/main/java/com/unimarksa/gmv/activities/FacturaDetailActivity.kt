@@ -34,6 +34,8 @@ class FacturaDetailActivity : AppCompatActivity() {
     private var factura: ItemFacturaPendiente? = null
     private var isReadOnly = false
     private var observaciones: List<Pair<String?, String>> = emptyList()
+    /** DESC_EXCEPCION del detalle: permite el descuento por cancelación aunque esté vencida. */
+    private var descExcepcion = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -88,7 +90,9 @@ class FacturaDetailActivity : AppCompatActivity() {
         binding.lytEmpty.root.visibility = View.GONE
         ApiService.fetchDetalleFactura(
             numeroFactura = numero,
-            onResult = { items ->
+            onResult = { detalle ->
+                descExcepcion = detalle.descExcepcion
+                val items = detalle.items
                 if (items.isEmpty()) {
                     binding.lytEmpty.root.visibility = View.VISIBLE
                 } else {
@@ -182,6 +186,7 @@ class FacturaDetailActivity : AppCompatActivity() {
             cancelacion = intent.getDoubleExtra(EXTRA_DESC_CANCELACION, 0.0)
         )
         dialog.setVencida(com.unimarksa.gmv.tools.FechasRango.estaVencida(factura?.vencimiento.orEmpty()))
+        dialog.setExcepcionCancelacion(descExcepcion)
         val actionListener: (String, Map<String, String>) -> Unit = { action, values ->
             val nc = values[PagoFacturaDialog.FIELD_NC] ?: "0.00"
             val ret = values[PagoFacturaDialog.FIELD_RETENCION] ?: "0.00"

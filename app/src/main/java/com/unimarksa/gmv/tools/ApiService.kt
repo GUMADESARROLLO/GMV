@@ -3,6 +3,7 @@ package com.unimarksa.gmv.tools
 import com.google.gson.JsonElement
 import com.unimarksa.gmv.data.local.OrderItemEntity
 import com.unimarksa.gmv.models.ItemCliente
+import com.unimarksa.gmv.models.DetalleFactura
 import okhttp3.ResponseBody
 import com.unimarksa.gmv.models.ItemDetalleFactura
 import com.unimarksa.gmv.models.ItemFacturaPendiente
@@ -207,7 +208,7 @@ object ApiService {
         }
     }
 
-    fun fetchDetalleFactura(numeroFactura: String, onResult: (List<ItemDetalleFactura>) -> Unit, onError: (String) -> Unit) {
+    fun fetchDetalleFactura(numeroFactura: String, onResult: (DetalleFactura) -> Unit, onError: (String) -> Unit) {
         api.getDetalleFactura(numeroFactura).enqueue(object : Callback<JsonElement> {
             override fun onResponse(call: Call<JsonElement>, response: Response<JsonElement>) {
                 if (!response.isSuccessful) {
@@ -229,9 +230,20 @@ object ApiService {
         })
     }
 
-    private fun parseDetalleFactura(json: String): List<ItemDetalleFactura> {
+    /**
+     * Formato actual: { "DESC_EXCEPCION": bool, "DETALLES": [...] }.
+     * Se acepta también el formato viejo (arreglo suelto o envuelto en data/result) sin excepción.
+     */
+    private fun parseDetalleFactura(json: String): DetalleFactura {
+        val obj = if (json.trimStart().startsWith("{")) JSONObject(json) else null
+        val array = obj?.optJSONArray("DETALLES") ?: obj?.optJSONArray("detalles") ?: extractArray(json)
+        val excepcion = when (val v = obj?.opt("DESC_EXCEPCION") ?: obj?.opt("desc_excepcion")) {
+            is Boolean -> v
+            is Number -> v.toInt() == 1
+            is String -> v.trim().lowercase() in setOf("true", "1", "s", "si", "sí")
+            else -> false
+        }
         val lista = mutableListOf<ItemDetalleFactura>()
-        val array = extractArray(json)
         for (i in 0 until array.length()) {
             val item = array.getJSONObject(i)
             lista.add(
@@ -245,7 +257,7 @@ object ApiService {
                 )
             )
         }
-        return lista
+        return DetalleFactura(lista, excepcion)
     }
 
     private fun parsePerfilCliente(json: String): ItemPerfilCliente {
