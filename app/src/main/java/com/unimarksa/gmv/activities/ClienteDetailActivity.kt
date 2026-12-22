@@ -17,7 +17,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.tabs.TabLayout
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.tools.BarrasSistema
 import com.unimarksa.gmv.adapters.FacturasAdapter
@@ -35,6 +34,12 @@ class ClienteDetailActivity : AppCompatActivity() {
     private var facturasAdapter: FacturasAdapter? = null
     private var numeroTelefono: String? = null
     private var clienteActual: ItemCliente? = null
+
+    /** Pedido en curso de ESTE cliente (no el del último cliente abierto). */
+    private var pedidoCliente = 0.0
+
+    /** Facturas pendientes de este cliente: el contador del recibo solo cuenta estas. */
+    private var facturasCliente: Set<String> = emptySet()
 
     // El botón/gesto "atrás" del sistema primero cancela la selección
     private val atrasSeleccion = object : androidx.activity.OnBackPressedCallback(false) {
@@ -62,7 +67,7 @@ class ClienteDetailActivity : AppCompatActivity() {
 
 
         binding.btnBack.setOnClickListener {
-            if (facturasAdapter?.selectedCount ?: 0 > 0) {
+            if (facturasAdapter?.modoSeleccion == true) {
                 clearSelection()
             } else {
                 onBackPressedDispatcher.onBackPressed()
@@ -82,7 +87,8 @@ class ClienteDetailActivity : AppCompatActivity() {
 
         val cliente = intent.getSerializableExtra("cliente") as? ItemCliente
         clienteActual = cliente
-        cliente?.let { bindData(it) }
+        // Los datos se pintan en onResume, con el pedido en curso de este cliente
+        cliente?.let { loadPerfilCliente(it.codCliente) }
 
         binding.btnListArticulos.setOnClickListener {
             cliente?.let {
@@ -98,7 +104,7 @@ class ClienteDetailActivity : AppCompatActivity() {
                 }
                 val saldo = it.saldo.replace(",", "").replace("C$", "").trim().toDoubleOrNull() ?: 0.0
                 val limite = it.limite.replace(",", "").replace("C$", "").trim().toDoubleOrNull() ?: 1.0
-                val disponibleReal = limite - saldo - CartManager.subtotal
+                val disponibleReal = limite - saldo - pedidoCliente
                 if (disponibleReal < 0.0) {
                     val titleHtml = "<font color='#FF0000'>Límite de crédito excedido</font>"
                     AlertDialog.Builder(this)
@@ -137,13 +143,44 @@ class ClienteDetailActivity : AppCompatActivity() {
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
         }
 
-        setupTabs()
+        setupSecciones()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refrescarRecibo()
+        // Al volver del catálogo o del carrito el pedido pudo cambiar
+        clienteActual?.let { cliente ->
+            CartManager.subtotalDe(cliente.codCliente) { subtotal ->
+                if (isFinishing || isDestroyed) return@subtotalDe
+                pedidoCliente = subtotal
+                bindData(cliente)
+            }
+        }
+    }
+
+    /**
+     * Contador del botón Recibos y check en las facturas que ya están en el recibo.
+     * Cuenta solo las facturas de este cliente (el recibo en el teléfono es uno para toda la app).
+     */
+    private fun refrescarRecibo() {
+        val cod = clienteActual?.codCliente.orEmpty()
+        // Pagos guardados antes de esta versión (sin cliente): se asignan si son facturas de este cliente
+        PagoManager.asignarHuerfanos(facturasCliente, cod)
+        val enRecibo = PagoManager.pagosDe(cod).map { it.numero }.toSet()
+        val cantidad = if (cod.isBlank()) 0 else enRecibo.size
+        val badge = findViewById<TextView>(R.id.tv_badge_recibo)
+        badge.visibility = if (cantidad > 0) View.VISIBLE else View.GONE
+        badge.text = if (cantidad > 99) "99+" else cantidad.toString()
+        binding.btnReciboColector.contentDescription =
+            if (cantidad > 0) "Recibos, $cantidad factura${if (cantidad == 1) "" else "s"} agregada${if (cantidad == 1) "" else "s"}"
+            else "Recibos"
+        facturasAdapter?.enRecibo = enRecibo
     }
 
     private fun bindData(cliente: ItemCliente) {
         binding.idPerfilNameCliente.text = cliente.nombre
         binding.tvCodCliente.text = cliente.codCliente
-        binding.tvAvatarCliente.text = iniciales(cliente.nombre)
         binding.idTele.text = cliente.telefono.ifBlank { "Sin teléfono" }
         binding.txtDireccion.text = cliente.direccion
         binding.idCondicionPago.text = cliente.condPago.ifEmpty { "Contado" }
@@ -160,11 +197,12 @@ class ClienteDetailActivity : AppCompatActivity() {
             }
         } else {
             binding.rowTelefono.visibility = View.GONE
+            binding.sepTelefono.visibility = View.GONE
         }
 
         val saldo = cliente.saldo.replace(",", "").replace("C$", "").trim().toDoubleOrNull() ?: 0.0
         val limite = cliente.limite.replace(",", "").replace("C$", "").trim().toDoubleOrNull() ?: 1.0
-        val pedido = CartManager.subtotal
+        val pedido = pedidoCliente
 
         val disponible = (limite - saldo - pedido).coerceAtLeast(0.0)
         val fmtNum = { v: Double -> "C$ ${"%,.2f".format(v)}" }
@@ -216,7 +254,6 @@ class ClienteDetailActivity : AppCompatActivity() {
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
         }
 
-        loadPerfilCliente(cliente.codCliente)
     }
 
     private fun loadPerfilCliente(codCliente: String) {
@@ -255,10 +292,6 @@ class ClienteDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun iniciales(nombre: String): String =
-        nombre.split(" ", "-", ".").filter { it.isNotBlank() && it.first().isLetter() }
-            .take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "CL" }
-
     private fun setupMoraRows(perfil: com.unimarksa.gmv.models.ItemPerfilCliente) {
         val colors = listOf(
             Triple(ContextCompat.getColor(this, R.color.mora_ok), ContextCompat.getColor(this, R.color.mora_ok_bg), ContextCompat.getColor(this, R.color.mora_ok)),
@@ -295,38 +328,43 @@ class ClienteDetailActivity : AppCompatActivity() {
 
     private fun setupFacturas(perfil: com.unimarksa.gmv.models.ItemPerfilCliente) {
         val facturas = ApiService.parseFacturasPendientes(perfil.factPend)
+        facturasCliente = facturas.map { it.numero }.toSet()
         if (facturas.isEmpty()) {
             binding.lytEmptyResult.root.visibility = View.VISIBLE
             binding.recyclerView.visibility = View.GONE
         } else {
             binding.lytEmptyResult.root.visibility = View.GONE
             binding.recyclerView.visibility = View.VISIBLE
-            binding.tvHintSeleccion.visibility = if (facturas.size > 1) View.VISIBLE else View.GONE
+            binding.btnSeleccionar.visibility = View.VISIBLE
             binding.recyclerView.layoutManager = LinearLayoutManager(this)
             facturasAdapter = FacturasAdapter(facturas).apply {
+                enRecibo = PagoManager.pagosDe(clienteActual?.codCliente.orEmpty()).map { it.numero }.toSet()
                 onItemClick = { factura ->
                     val intent = Intent(this@ClienteDetailActivity, FacturaDetailActivity::class.java)
                     intent.putExtra("factura", factura)
+                    intent.putExtra(FacturaDetailActivity.EXTRA_COD_CLIENTE, clienteActual?.codCliente.orEmpty())
                     intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO, clienteActual?.descContado ?: 0.0)
                     intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CANCELACION, clienteActual?.descCancelacion ?: 0.0)
                     startActivity(intent)
                     overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
                 }
                 onSelectionChanged = { count, total ->
-                    if (count > 0) {
-                        showSelectionToolbar(count, total)
-                    } else {
-                        hideSelectionToolbar()
-                    }
+                    if (modoSeleccion) showSelectionToolbar(count, total) else hideSelectionToolbar()
                 }
             }
             binding.recyclerView.adapter = facturasAdapter
         }
+        refrescarRecibo()
     }
 
     private fun showSelectionToolbar(count: Int, total: Double) {
-        binding.tvSelectionInfo.text = "$count factura${if (count == 1) "" else "s"} seleccionada${if (count == 1) "" else "s"}"
+        binding.tvSelectionInfo.text = if (count == 0) "Toca las facturas a cobrar"
+            else "$count factura${if (count == 1) "" else "s"} seleccionada${if (count == 1) "" else "s"}"
         binding.tvSelectionTotal.text = "C$ ${"%,.2f".format(total)}"
+        // Sin facturas marcadas no hay nada que cobrar
+        binding.btnSendSelection.isEnabled = count > 0
+        binding.btnSendSelection.alpha = if (count > 0) 1f else 0.5f
+        binding.btnSeleccionar.text = if (facturasAdapter?.todasSeleccionadas == true) "Ninguna" else "Todas"
         atrasSeleccion.isEnabled = true
         val barra = binding.lytBarraSeleccion
         if (barra.visibility != View.VISIBLE) {
@@ -353,6 +391,7 @@ class ClienteDetailActivity : AppCompatActivity() {
 
     private fun hideSelectionToolbar() {
         atrasSeleccion.isEnabled = false
+        binding.btnSeleccionar.text = "Seleccionar"
         val barra = binding.lytBarraSeleccion
         if (barra.visibility == View.VISIBLE) {
             if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
@@ -384,8 +423,9 @@ class ClienteDetailActivity : AppCompatActivity() {
      */
     private fun enviarSeleccion(items: List<ItemFacturaPendiente>) {
         fun cargar(reemplazar: Boolean) {
-            if (reemplazar) PagoManager.clear()
-            val yaCargadas = PagoManager.pagos.map { it.numero }.toSet()
+            val cod = clienteActual?.codCliente.orEmpty()
+            if (reemplazar) PagoManager.vaciarCliente(cod)
+            val yaCargadas = PagoManager.facturasEnRecibo
             items.filter { it.numero !in yaCargadas }.forEach { factura ->
                 val saldo = factura.saldo.replace(",", "").trim().toDoubleOrNull() ?: 0.0
                 val pct = if (com.unimarksa.gmv.tools.FechasRango.estaVencida(factura.vencimiento)) 0.0
@@ -399,7 +439,8 @@ class ClienteDetailActivity : AppCompatActivity() {
                     valorRecibido = saldo - descuento,
                     saldo = saldo,
                     action = "contado",
-                    estado = "pagado"
+                    estado = "pagado",
+                    codCliente = cod
                 ))
             }
             startActivity(Intent(this, ListadoPagosActivity::class.java)
@@ -409,7 +450,7 @@ class ClienteDetailActivity : AppCompatActivity() {
             clearSelection()
         }
 
-        val previos = PagoManager.count
+        val previos = PagoManager.pagosDe(clienteActual?.codCliente.orEmpty()).size
         if (previos == 0) { cargar(reemplazar = false); return }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("Ya hay pagos registrados")
@@ -420,25 +461,23 @@ class ClienteDetailActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun setupTabs() {
-        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                if (facturasAdapter?.selectedCount ?: 0 > 0) {
-                    clearSelection()
-                }
-                when (tab.position) {
-                    0 -> {
-                        binding.lytFacturas.visibility = View.VISIBLE
-                        binding.lytSaldos.visibility = View.GONE
-                    }
-                    1 -> {
-                        binding.lytFacturas.visibility = View.GONE
-                        binding.lytSaldos.visibility = View.VISIBLE
-                    }
-                }
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab) {}
-            override fun onTabReselected(tab: TabLayout.Tab) {}
-        })
+    /** "Seleccionar" activa/cancela el cobro múltiple; tocar Vencido abre o cierra el desglose de mora. */
+    private fun setupSecciones() {
+        binding.btnSeleccionar.setOnClickListener {
+            val adapter = facturasAdapter ?: return@setOnClickListener
+            // Primer toque entra a selección; ya dentro, el mismo botón marca (o desmarca) todas.
+            // Para salir: la X de la barra inferior o regresar.
+            if (adapter.modoSeleccion) adapter.alternarTodas() else adapter.iniciarSeleccion()
+        }
+        binding.rowVencido.setOnClickListener {
+            val abrir = binding.lytSaldos.visibility != View.VISIBLE
+            binding.lytSaldos.visibility = if (abrir) View.VISIBLE else View.GONE
+            val giro = if (abrir) -90f else 90f
+            if (android.animation.ValueAnimator.areAnimatorsEnabled())
+                binding.ivChevronMora.animate().rotation(giro).setDuration(180).start()
+            else binding.ivChevronMora.rotation = giro
+            binding.rowVencido.contentDescription =
+                if (abrir) "Vencido, ocultar desglose por antigüedad" else "Vencido, ver desglose por antigüedad"
+        }
     }
 }

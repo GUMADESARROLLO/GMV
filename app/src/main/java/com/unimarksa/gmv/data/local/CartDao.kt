@@ -25,6 +25,13 @@ interface CartDao {
     )
     suspend fun resumenCarritos(): List<ResumenCarrito>
 
+    /** Subtotal del carrito guardado de un cliente (0 si no tiene). */
+    @Query(
+        "SELECT COALESCE(SUM(i.lineaSubtotal), 0) FROM carts c " +
+            "INNER JOIN cart_items i ON i.cartId = c.id WHERE c.clienteCodigo = :codigo"
+    )
+    suspend fun subtotalCliente(codigo: String): Double
+
     @Query("SELECT * FROM carts WHERE id = :id")
     suspend fun getCartById(id: Long): CartEntity?
 

@@ -63,6 +63,23 @@ object CartManager {
         currentCliente = cliente
     }
 
+    /**
+     * Subtotal del pedido en curso de ESTE cliente. El carrito en memoria puede ser de otro
+     * cliente (el último que se abrió), así que solo se usa si es del mismo y no es una edición;
+     * si no, se lee su carrito guardado en Room.
+     */
+    fun subtotalDe(codCliente: String, onResult: (Double) -> Unit) {
+        if (edicion == null && currentCliente?.codCliente == codCliente) {
+            onResult(subtotal)
+            return
+        }
+        val database = db ?: return onResult(0.0)
+        scope.launch {
+            val valor = runCatching { database.cartDao().subtotalCliente(codCliente) }.getOrDefault(0.0)
+            kotlinx.coroutines.withContext(Dispatchers.Main) { onResult(valor) }
+        }
+    }
+
     fun switchToClient(cliente: ItemCliente) {
         val database = db ?: return
         // Empezar un pedido nuevo descarta una edición a medias
@@ -100,6 +117,40 @@ object CartManager {
         _items.value = list
         _cartCount.value = list.size
         persistItem(item)
+    }
+
+    /** Línea del pedido en curso para este artículo (null si todavía no está). */
+    fun lineaDe(codArticulo: String): ItemCarrito? =
+        currentItems.firstOrNull { it.producto.codArticulo == codArticulo }
+
+    /**
+     * Agrega el artículo o, si ya estaba, reemplaza su línea (cantidad y bonificado) en vez de
+     * duplicarla. El borrado y la inserción en Room van en la misma corrutina para que no se crucen.
+     */
+    fun agregarOReemplazar(producto: ItemProducto, cantidad: Double, bonificado: String?) {
+        val list = _items.value ?: mutableListOf()
+        val indice = list.indexOfFirst { it.producto.codArticulo == producto.codArticulo }
+        list.removeAll { it.producto.codArticulo == producto.codArticulo }
+        val item = ItemCarrito(producto = producto, cantidad = cantidad, selectedBonificado = bonificado)
+        if (indice >= 0) list.add(indice.coerceAtMost(list.size), item) else list.add(item)
+        _items.value = list
+        _cartCount.value = list.size
+
+        val database = db ?: return
+        if (edicion != null) return
+        scope.launch {
+            var cartId = currentCartId
+            if (cartId == null) {
+                val cliente = currentCliente ?: return@launch
+                cartId = database.cartDao().createCart(
+                    CartEntity(clienteCodigo = cliente.codCliente, clienteNombre = cliente.nombre)
+                )
+                currentCartId = cartId
+            }
+            database.cartDao().getItems(cartId).filter { it.codArticulo == producto.codArticulo }
+                .forEach { database.cartDao().removeItem(it.id) }
+            database.cartDao().addItem(item.toCartItemEntity(cartId))
+        }
     }
 
     fun updateQuantity(codArticulo: String, cantidad: Double, bonificado: String? = null) {

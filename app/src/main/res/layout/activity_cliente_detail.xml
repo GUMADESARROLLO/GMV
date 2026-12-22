@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Perfil del cliente — superficie clara, tarjetas blancas con borde línea, íconos en contenedores tintados.
-     Jerarquía: identidad → resumen de crédito → métricas 2×2 → aumento → acciones → documentos. -->
+<!-- Perfil del cliente — superficie clara y tarjetas blancas con borde línea.
+     Jerarquía: nombre (título grande) → contacto → acciones → crédito (disponible, barra,
+     desglose con mora desplegable y aumento) → facturas pendientes.
+     Color con significado: azul rey = acción, rojo = mora/vencido. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -23,189 +25,170 @@
         android:orientation="vertical"
         android:paddingHorizontal="16dp">
 
-        <!-- ═══ Header: botón circular + título + llamar ═══ -->
+        <!-- ═══ Encabezado: regresar a la izquierda; nombre, código y condición a su lado ═══ -->
         <LinearLayout
             android:id="@+id/toolbar_header"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginHorizontal="-16dp"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
+            android:minHeight="72dp"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:paddingVertical="10dp">
 
             <ImageButton
                 android:id="@+id/btn_back"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_boton_circular"
                 android:contentDescription="Regresar"
-                android:padding="11dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_arrow_left"
                 app:tint="@color/umk_ink" />
 
-            <TextView
-                android:id="@+id/tv_toolbar_title"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
                 android:layout_weight="1"
-                android:letterSpacing="-0.01"
-                android:text="Perfil cliente"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
-                android:textSize="20sp" />
+                android:orientation="vertical">
 
+                <TextView
+                    android:id="@+id/id_perfil_name_cliente"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:ellipsize="end"
+                    android:letterSpacing="-0.01"
+                    android:lineSpacingMultiplier="1.05"
+                    android:maxLines="3"
+                    android:text="Nombre del cliente"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="19sp" />
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
+                    <TextView
+                        android:id="@+id/tv_cod_cliente"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="00000"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textSize="13sp" />
 
-            <ImageButton
-                android:id="@+id/row_telefono"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_boton_circular"
-                android:contentDescription="Llamar al cliente"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                app:srcCompat="@drawable/ic_phone"
-                app:tint="@color/umk_royal" />
+                    <TextView
+                        android:id="@+id/id_condicion_pago"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip_pill"
+                        android:backgroundTint="@color/umk_royal_tint"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:text="Crédito 00 días"
+                        android:textColor="@color/umk_royal"
+                        android:textFontWeight="600"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_chip_moroso"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_chip_pill"
+                        android:backgroundTint="@color/umk_danger_tint"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:text="En mora"
+                        android:textColor="@color/umk_danger"
+                        android:textFontWeight="600"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- ═══ Identidad (compacta): avatar + nombre / código + chips; contacto en líneas cortas ═══ -->
+        <!-- ═══ Contacto: lista agrupada; la fila del teléfono es la que llama ═══ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_tarjeta_perfil"
-            android:orientation="vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="10dp">
+            android:orientation="vertical">
 
             <LinearLayout
+                android:id="@+id/row_telefono"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tv_avatar_cliente"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_chip_pill"
-                    android:backgroundTint="@color/umk_royal_tint"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="CL"
-                    android:textColor="@color/umk_royal"
-                    android:textFontWeight="800"
-                    android:textSize="15sp" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/id_perfil_name_cliente"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:letterSpacing="-0.01"
-                        android:maxLines="2"
-                        android:text="Nombre del cliente"
-                        android:textColor="@color/umk_ink"
-                        android:textFontWeight="800"
-                        android:textSize="16sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tv_cod_cliente"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="00000"
-                            android:textColor="@color/umk_ink_muted"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/id_condicion_pago"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:background="@drawable/bg_chip_pill"
-                            android:backgroundTint="@color/umk_royal_tint"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="2dp"
-                            android:text="Crédito 00 días"
-                            android:textColor="@color/umk_royal"
-                            android:textFontWeight="700"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:id="@+id/tv_chip_moroso"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_chip_pill"
-                            android:backgroundTint="@color/umk_danger_tint"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="2dp"
-                            android:text="En mora"
-                            android:textColor="@color/umk_danger"
-                            android:textFontWeight="700"
-                            android:textSize="11sp"
-                            android:visibility="gone" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Teléfono (la llamada se hace con el botón circular del header) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp">
 
                 <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_phone"
-                    app:tint="@color/umk_ink_muted" />
+                    app:tint="@color/umk_royal" />
 
                 <TextView
                     android:id="@+id/id_tele"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
+                    android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:text="8244-9100"
-                    android:textColor="@color/umk_ink"
+                    android:textColor="@color/umk_royal"
+                    android:textFontWeight="600"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip_pill"
+                    android:backgroundTint="@color/umk_royal_tint"
+                    android:importantForAccessibility="no"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:text="Llamar"
+                    android:textColor="@color/umk_royal"
+                    android:textFontWeight="600"
                     android:textSize="13sp" />
             </LinearLayout>
 
-            <!-- Dirección: máximo 2 líneas -->
+            <View
+                android:id="@+id/sep_telefono"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="50dp"
+                android:background="@color/umk_line" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:orientation="horizontal">
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp">
 
                 <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="1dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_pin"
                     app:tint="@color/umk_ink_muted" />
@@ -214,13 +197,12 @@
                     android:id="@+id/txt_direccion"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="2"
+                    android:lineSpacingMultiplier="1.15"
                     android:text="@string/lorem_ipsum"
                     android:textColor="@color/umk_ink_soft"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -240,7 +222,7 @@
                 android:layout_marginEnd="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_icono_tile"
-                android:backgroundTint="@color/umk_success"
+                android:backgroundTint="@color/umk_royal"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
@@ -262,41 +244,69 @@
                     android:layout_marginTop="6dp"
                     android:text="Pedido"
                     android:textColor="@color/white"
-                    android:textFontWeight="700"
-                    android:textSize="12sp" />
+                    android:textFontWeight="600"
+                    android:textSize="13sp" />
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/btn_recibo_colector"
+            <!-- Botón Recibos + contador en su esquina superior derecha -->
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="5dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tarjeta_perfil"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="14dp"
-                android:stateListAnimator="@animator/button_press">
+                android:layout_weight="1">
 
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/ic_add_card"
-                    app:tint="@color/umk_royal" />
+                <LinearLayout
+                    android:id="@+id/btn_recibo_colector"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_tarjeta_perfil"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingVertical="14dp"
+                    android:stateListAnimator="@animator/button_press">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        app:srcCompat="@drawable/ic_receipt"
+                        app:tint="@color/umk_royal" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Recibos"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="600"
+                        android:textSize="13sp" />
+                </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tv_badge_recibo"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="20dp"
+                    android:layout_gravity="top|end"
                     android:layout_marginTop="6dp"
-                    android:text="Recibos"
-                    android:textColor="@color/umk_ink"
-                    android:textFontWeight="700"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_chip_pill"
+                    android:backgroundTint="@color/umk_navy"
+                    android:elevation="8dp"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:includeFontPadding="false"
+                    android:minWidth="20dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="0"
+                    android:textColor="@color/umk_paper"
+                    android:textFontWeight="800"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <LinearLayout
                 android:id="@+id/id_history_last_3m"
@@ -326,8 +336,8 @@
                     android:layout_marginTop="6dp"
                     android:text="Historial"
                     android:textColor="@color/umk_ink"
-                    android:textFontWeight="700"
-                    android:textSize="12sp" />
+                    android:textFontWeight="600"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -349,7 +359,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:importantForAccessibility="no"
-                    app:srcCompat="@drawable/ic_search"
+                    app:srcCompat="@drawable/ic_inventory"
                     app:tint="@color/umk_royal" />
 
                 <TextView
@@ -358,12 +368,13 @@
                     android:layout_marginTop="6dp"
                     android:text="Lotes"
                     android:textColor="@color/umk_ink"
-                    android:textFontWeight="700"
-                    android:textSize="12sp" />
+                    android:textFontWeight="600"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ═══ Resumen de crédito ═══ -->
+        <!-- ═══ Crédito: el disponible manda; debajo la barra y el desglose en lista agrupada.
+             Los puntos de color de las filas son la leyenda de la barra. ═══ -->
         <LinearLayout
             android:id="@+id/id_card_disp"
             android:layout_width="match_parent"
@@ -371,7 +382,8 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_tarjeta_perfil"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -420,7 +432,7 @@
                         android:paddingVertical="4dp"
                         android:text="0% usado"
                         android:textColor="@color/status_active_text"
-                        android:textFontWeight="700"
+                        android:textFontWeight="600"
                         android:textSize="12sp" />
 
                     <TextView
@@ -438,8 +450,9 @@
             <LinearLayout
                 android:id="@+id/lyt_barra_credito"
                 android:layout_width="match_parent"
-                android:layout_height="12dp"
-                android:layout_marginTop="16dp"
+                android:layout_height="10dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
                 android:orientation="horizontal">
 
                 <View
@@ -469,427 +482,354 @@
                     android:backgroundTint="@color/umk_line" />
             </LinearLayout>
 
-            <!-- Leyenda -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_chip_pill"
-                    android:backgroundTint="@color/umk_royal" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Saldo"
-                    android:textColor="@color/umk_ink_soft"
-                    android:textSize="12sp" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="14dp"
-                    android:background="@drawable/bg_chip_pill"
-                    android:backgroundTint="@color/umk_cyan" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Pedido"
-                    android:textColor="@color/umk_ink_soft"
-                    android:textSize="12sp" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="14dp"
-                    android:background="@drawable/bg_chip_pill"
-                    android:backgroundTint="@color/umk_silver" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Disponible"
-                    android:textColor="@color/umk_ink_soft"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- ═══ Métricas 2×2 ═══ -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <!-- Saldo -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tarjeta_perfil"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icono_tile"
-                    android:backgroundTint="@color/umk_danger_tint"
-                    android:importantForAccessibility="no"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_receipt_long"
-                    app:tint="@color/umk_danger" />
-
+            <!-- Desglose (antes 4 tarjetas sueltas) -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="8dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_chip_pill"
+                        android:backgroundTint="@color/umk_royal" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Saldo"
-                        android:textColor="@color/umk_ink_soft"
-                        android:textSize="13sp" />
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Saldo"
+                            android:textColor="@color/umk_ink_soft"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/tv_saldo_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0% del límite"
+                            android:textColor="@color/umk_ink_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/id_perfil_saldo"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
                         android:text="C$ 2,000.00"
                         android:textColor="@color/umk_ink"
-                        android:textFontWeight="800"
-                        android:textSize="15sp"
-                        app:autoSizeMaxTextSize="15sp"
-                        app:autoSizeMinTextSize="11sp"
-                        app:autoSizeTextType="uniform" />
-
-                    <TextView
-                        android:id="@+id/tv_saldo_pct"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="0% del límite"
-                        android:textColor="@color/umk_ink_muted"
-                        android:textSize="12sp" />
+                        android:textFontWeight="600"
+                        android:textSize="15sp" />
                 </LinearLayout>
-            </LinearLayout>
 
-            <!-- Pedido en curso -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tarjeta_perfil"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icono_tile"
-                    android:backgroundTint="@color/umk_cyan_tint"
-                    android:importantForAccessibility="no"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_cart_black"
-                    app:tint="@color/umk_cyan_ink" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="22dp"
+                    android:background="@color/umk_line" />
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="8dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_chip_pill"
+                        android:backgroundTint="@color/umk_cyan" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Pedido"
-                        android:textColor="@color/umk_ink_soft"
-                        android:textSize="13sp" />
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Pedido en curso"
+                            android:textColor="@color/umk_ink_soft"
+                            android:textSize="14sp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/id_perfil_pedido"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
                         android:text="C$ 0.00"
                         android:textColor="@color/umk_ink"
-                        android:textFontWeight="800"
-                        android:textSize="15sp"
-                        app:autoSizeMaxTextSize="15sp"
-                        app:autoSizeMinTextSize="11sp"
-                        app:autoSizeTextType="uniform" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Carrito actual"
-                        android:textColor="@color/umk_ink_muted"
-                        android:textSize="12sp" />
+                        android:textFontWeight="600"
+                        android:textSize="15sp" />
                 </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <!-- Límite -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tarjeta_perfil"
-                android:orientation="horizontal"
-                android:padding="12dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icono_tile"
-                    android:backgroundTint="@color/umk_royal_tint"
-                    android:importantForAccessibility="no"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_monetization_on"
-                    app:tint="@color/umk_royal" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="22dp"
+                    android:background="@color/umk_line" />
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="8dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_chip_pill"
+                        android:backgroundTint="@color/umk_silver" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Límite"
-                        android:textColor="@color/umk_ink_soft"
-                        android:textSize="13sp" />
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Límite de crédito"
+                            android:textColor="@color/umk_ink_soft"
+                            android:textSize="14sp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/id_perfil_limite"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
                         android:fontFeatureSettings="tnum"
                         android:maxLines="1"
                         android:text="C$ 14,000.00"
                         android:textColor="@color/umk_ink"
-                        android:textFontWeight="800"
-                        android:textSize="15sp"
-                        app:autoSizeMaxTextSize="15sp"
-                        app:autoSizeMinTextSize="11sp"
-                        app:autoSizeTextType="uniform" />
+                        android:textFontWeight="600"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="22dp"
+                    android:background="@color/umk_line" />
+
+                <LinearLayout
+                    android:id="@+id/row_vencido"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="48dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="8dp">
+
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_chip_pill"
+                        android:backgroundTint="@color/umk_danger" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Vencido"
+                            android:textColor="@color/umk_ink_soft"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/tv_vencido_sub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Cargando…"
+                            android:textColor="@color/umk_ink_muted"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tv_perfil_vencido"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="De crédito"
-                        android:textColor="@color/umk_ink_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
+                        android:layout_marginStart="12dp"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="600"
+                        android:textSize="15sp" />
 
-            <!-- Vencido (se llena al cargar el perfil) -->
+                    <ImageView
+                        android:id="@+id/iv_chevron_mora"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_marginStart="6dp"
+                        android:importantForAccessibility="no"
+                        android:rotation="90"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/umk_ink_muted" />
+                </LinearLayout>
+
+                <!-- Desglose por antigüedad: se abre al tocar Vencido -->
+                <LinearLayout
+                    android:id="@+id/lyt_saldos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:background="@color/umk_mist"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="4dp"
+                    android:paddingVertical="4dp"
+                    android:visibility="gone">
+
+                    <include android:id="@+id/row_no_vencido" layout="@layout/item_mora_row" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
+                    <include android:id="@+id/row_d30" layout="@layout/item_mora_row" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
+                    <include android:id="@+id/row_d60" layout="@layout/item_mora_row" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
+                    <include android:id="@+id/row_d90" layout="@layout/item_mora_row" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
+                    <include android:id="@+id/row_d120" layout="@layout/item_mora_row" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
+                    <include android:id="@+id/row_m120" layout="@layout/item_mora_row" />
+                </LinearLayout>
+
+            <!-- Acción del crédito: va junto a lo que afecta -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/umk_line" />
+
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/btn_solicitar_incremento"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_tarjeta_perfil"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="12dp">
 
                 <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icono_tile"
-                    android:backgroundTint="@color/status_pending_bg"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="-6dp"
                     android:importantForAccessibility="no"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_schedule"
-                    app:tint="@color/status_pending_text" />
+                    android:src="@drawable/ic_arrow_up"
+                    app:tint="@color/umk_royal" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginEnd="12dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Vencido"
-                        android:textColor="@color/umk_ink_soft"
-                        android:textSize="13sp" />
+                        android:text="Solicitar aumento de crédito"
+                        android:textColor="@color/umk_royal"
+                        android:textFontWeight="600"
+                        android:textSize="15sp" />
 
                     <TextView
-                        android:id="@+id/tv_perfil_vencido"
+                        android:id="@+id/tv_aumento_detalle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:maxLines="1"
-                        android:text="—"
-                        android:textColor="@color/umk_ink"
-                        android:textFontWeight="800"
-                        android:textSize="15sp"
-                        app:autoSizeMaxTextSize="15sp"
-                        app:autoSizeMinTextSize="11sp"
-                        app:autoSizeTextType="uniform" />
-
-                    <TextView
-                        android:id="@+id/tv_vencido_sub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Cargando…"
+                        android:layout_marginTop="2dp"
+                        android:lineSpacingMultiplier="1.15"
+                        android:text="Pide un límite mayor para este cliente."
                         android:textColor="@color/umk_ink_muted"
-                        android:textSize="12sp" />
+                        android:textSize="13sp" />
                 </LinearLayout>
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/umk_ink_muted" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ═══ Tarjeta destacada: solicitar aumento ═══ -->
+        <!-- ═══ Facturas pendientes: "Seleccionar" para cobrar varias de contado ═══ -->
         <LinearLayout
-            android:id="@+id/btn_solicitar_incremento"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_icono_tile"
-            android:backgroundTint="@color/umk_cyan_tint"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp"
-            android:stateListAnimator="@animator/button_press">
-
-            <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_chip_pill"
-                android:backgroundTint="@color/umk_paper"
-                android:importantForAccessibility="no"
-                android:padding="9dp"
-                android:src="@drawable/ic_arrow_up"
-                app:tint="@color/umk_cyan_ink" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Solicitar aumento de crédito"
-                    android:textColor="@color/umk_ink"
-                    android:textFontWeight="800"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:id="@+id/tv_aumento_detalle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:lineSpacingMultiplier="1.15"
-                    android:text="Pide un límite mayor para este cliente."
-                    android:textColor="@color/umk_ink_soft"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_right"
-                app:tint="@color/umk_ink_soft" />
-        </LinearLayout>
-
-        <!-- ═══ Documentos: control segmentado ═══ -->
-        <TextView
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Documentos"
-            android:textColor="@color/umk_ink"
-            android:textFontWeight="800"
-            android:textSize="17sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tab_layout"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_segmentado_track"
-            app:tabGravity="fill"
-            app:tabIndicator="@drawable/bg_segmentado_indicador"
-            app:tabIndicatorAnimationMode="elastic"
-            app:tabIndicatorColor="@color/umk_paper"
-            app:tabIndicatorFullWidth="true"
-            app:tabIndicatorGravity="stretch"
-            app:tabMode="fixed"
-            app:tabRippleColor="@android:color/transparent"
-            app:tabSelectedTextColor="@color/umk_ink"
-            app:tabTextAppearance="@style/TextAppearance.GMV.Segmento"
-            app:tabTextColor="@color/umk_ink_soft">
-
-            <com.google.android.material.tabs.TabItem
-                android:layout_width="wrap_content"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Facturas" />
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:text="Facturas pendientes"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="700"
+                android:textSize="17sp" />
 
-            <com.google.android.material.tabs.TabItem
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_seleccionar"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Mora" />
-
-        </com.google.android.material.tabs.TabLayout>
+                android:layout_height="48dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Seleccionar"
+                android:textAllCaps="false"
+                android:textColor="@color/umk_royal"
+                android:textFontWeight="600"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <FrameLayout
             android:id="@+id/lyt_facturas"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp">
+            android:layout_marginTop="4dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tv_hint_seleccion"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="2dp"
-                    android:text="Mantén presionada una factura para cobrar varias de contado"
-                    android:textColor="@color/umk_ink_muted"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
 
                 <include
                     android:id="@+id/lyt_empty_result"
@@ -913,47 +853,6 @@
 
         </FrameLayout>
 
-        <FrameLayout
-            android:id="@+id/lyt_saldos"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tarjeta_perfil"
-                    android:orientation="vertical"
-                    android:paddingVertical="4dp">
-
-                    <include android:id="@+id/row_no_vencido" layout="@layout/item_mora_row" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
-                    <include android:id="@+id/row_d30" layout="@layout/item_mora_row" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
-                    <include android:id="@+id/row_d60" layout="@layout/item_mora_row" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
-                    <include android:id="@+id/row_d90" layout="@layout/item_mora_row" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
-                    <include android:id="@+id/row_d120" layout="@layout/item_mora_row" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="16dp" android:background="@color/umk_line" />
-                    <include android:id="@+id/row_m120" layout="@layout/item_mora_row" />
-
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="24dp" />
-
-            </LinearLayout>
-
-        </FrameLayout>
 
     </LinearLayout>
 
@@ -1007,7 +906,7 @@
                 android:maxLines="1"
                 android:text="C$ 0.00"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="700"
                 android:textSize="20sp"
                 app:autoSizeMaxTextSize="20sp"
                 app:autoSizeMinTextSize="13sp"
