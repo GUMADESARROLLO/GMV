@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Confirmación de pedido enviado: ícono de éxito, mensaje concreto, resumen agrupado y una sola acción. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_tarjeta_perfil"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingHorizontal="22dp"
+    android:paddingTop="28dp"
+    android:paddingBottom="20dp">
+
+    <ImageView
+        android:id="@+id/ivExito"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:background="@drawable/bg_chip_pill"
+        android:backgroundTint="@color/umk_success_tint"
+        android:importantForAccessibility="no"
+        android:padding="14dp"
+        android:src="@drawable/ic_check"
+        app:tint="@color/umk_success" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:accessibilityHeading="true"
+        android:letterSpacing="-0.01"
+        android:text="Pedido enviado"
+        android:textColor="@color/umk_ink"
+        android:textFontWeight="700"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/tvMensajeEnviado"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.2"
+        android:text="Atención al Cliente ya lo recibió."
+        android:textColor="@color/umk_ink_soft"
+        android:textSize="15sp" />
+
+    <!-- Resumen agrupado -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_chip_pill"
+        android:backgroundTint="@color/umk_mist"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="4dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pedido"
+                android:textColor="@color/umk_ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvCodigoEnviado"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:fontFeatureSettings="tnum"
+                android:gravity="end"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="600"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/umk_line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cliente"
+                android:textColor="@color/umk_ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvClienteEnviado"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:maxLines="2"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="600"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/umk_line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Artículos"
+                android:textColor="@color/umk_ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvArticulosEnviado"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:fontFeatureSettings="tnum"
+                android:gravity="end"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="600"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/umk_line" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Total"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="600"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvTotalEnviado"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:fontFeatureSettings="tnum"
+                android:gravity="end"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="700"
+                android:textSize="18sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnListoEnviado"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="20dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:stateListAnimator="@animator/button_press"
+        android:text="Listo"
+        android:textAllCaps="false"
+        android:textColor="@color/umk_paper"
+        android:textFontWeight="600"
+        android:textSize="16sp"
+        app:backgroundTint="@color/umk_royal"
+        app:cornerRadius="14dp" />
+
+</LinearLayout>

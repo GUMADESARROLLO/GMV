@@ -307,8 +307,11 @@
                     android:textSize="15sp" />
             </LinearLayout>
 
-            <!-- Desglose -->
+            <!-- Desglose (Subtotal / IVA): oculto, los medicamentos están exonerados de IVA
+                 y el subtotal sería igual al total. Se conserva por si cambia. -->
             <LinearLayout
+                android:id="@+id/card_desglose"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"

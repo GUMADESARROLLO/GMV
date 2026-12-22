@@ -118,7 +118,7 @@ class OrderSummaryActivity : AppCompatActivity() {
 
         // Enviar deslizando (igual que recibos y solicitudes): el gesto ya es la confirmación
         val deslizar = binding.btnConfirm
-        deslizar.texto = if (CartManager.edicion != null) "Guardar cambios" else "Enviar el pedido"
+        deslizar.texto = if (CartManager.edicion != null) "Guardar cambios" else "Enviar"
         deslizar.onConfirmado = {
             if (CartManager.currentItems.isEmpty() || CartManager.currentCliente == null) {
                 // submitOrder no haría nada y el control quedaría girando
@@ -180,13 +180,19 @@ class OrderSummaryActivity : AppCompatActivity() {
         binding.btnEdit.isEnabled = false
         binding.btnBack.isEnabled = false
 
+        // Se toman antes de enviar: al confirmar, el carrito se vacía
+        val codigo = binding.tvOrderCode.text.toString()
+        val cliente = CartManager.currentCliente?.nombre.orEmpty()
+        val articulos = CartManager.itemCount
+        val total = CartManager.total
+
         CartManager.submitOrder(
-            codigo = binding.tvOrderCode.text.toString(),
+            codigo = codigo,
             observaciones = notas,
             onServerSuccess = {
                 runOnUiThread {
                     deslizar.cargando = false
-                    showSuccessDialog()
+                    mostrarPedidoEnviado(codigo, cliente, articulos, total)
                 }
             },
             onServerError = { error ->
@@ -284,29 +290,48 @@ class OrderSummaryActivity : AppCompatActivity() {
         progressDialog = null
     }
 
-    private fun showSuccessDialog() {
+    /**
+     * Confirmación de envío: ícono de éxito, a quién se envió y un resumen (pedido, cliente,
+     * artículos, total). Una sola acción, "Listo", que vuelve al inicio. Vibra y TalkBack lo anuncia.
+     */
+    private fun mostrarPedidoEnviado(codigo: String, cliente: String, articulos: Int, total: Double) {
+        if (isFinishing || isDestroyed) return
+        val vista = layoutInflater.inflate(R.layout.dialog_pedido_enviado, null)
+        val fmt = java.text.DecimalFormat("#,##0.00", java.text.DecimalFormatSymbols(java.util.Locale.US))
+        vista.findViewById<android.widget.TextView>(R.id.tvMensajeEnviado).text =
+            "Atención al Cliente ya lo recibió. Puedes darle seguimiento en Órdenes."
+        vista.findViewById<android.widget.TextView>(R.id.tvCodigoEnviado).text = codigo
+        vista.findViewById<android.widget.TextView>(R.id.tvClienteEnviado).text = cliente.ifBlank { "—" }
+        vista.findViewById<android.widget.TextView>(R.id.tvArticulosEnviado).text = articulos.toString()
+        vista.findViewById<android.widget.TextView>(R.id.tvTotalEnviado).text = "C$ ${fmt.format(total)}"
+
         val dialog = Dialog(this)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.setContentView(R.layout.dialog_info)
-        dialog.setCancelable(true)
+        dialog.setContentView(vista)
+        dialog.setCancelable(false)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-
-        val lp = WindowManager.LayoutParams()
-        lp.copyFrom(dialog.window?.attributes)
-        lp.width = WindowManager.LayoutParams.WRAP_CONTENT
-        lp.height = WindowManager.LayoutParams.WRAP_CONTENT
-
-        dialog.findViewById<View>(R.id.bt_close).setOnClickListener {
-            val intent = Intent(this, DashboardActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-            startActivity(intent)
-            overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
-            finish()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88f).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT
+        )
+        vista.findViewById<View>(R.id.btnListoEnviado).setOnClickListener {
             dialog.dismiss()
+            irAlInicio()
         }
-
         dialog.show()
-        dialog.window?.attributes = lp
+
+        // El check entra con un pequeño rebote; sin animaciones aparece directo
+        val icono = vista.findViewById<View>(R.id.ivExito)
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            icono.scaleX = 0.6f; icono.scaleY = 0.6f; icono.alpha = 0f
+            icono.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(320)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
+        }
+        vista.performHapticFeedback(
+            if (android.os.Build.VERSION.SDK_INT >= 30) android.view.HapticFeedbackConstants.CONFIRM
+            else android.view.HapticFeedbackConstants.LONG_PRESS
+        )
+        vista.announceForAccessibility("Pedido $codigo enviado")
     }
 
     private fun updateTotals() {

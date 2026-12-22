@@ -109,6 +109,11 @@ class CartActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         binding.btnContinueShopping.setOnClickListener { seguirComprando() }
+        // "Seguir comprando" sobraba: regresar ya vuelve al catálogo. Solo al editar un pedido desde
+        // Órdenes (no hay catálogo debajo) queda como "Agregar artículos".
+        val editandoDesdeOrdenes = CartManager.edicion != null && desdeOrdenes
+        binding.btnContinueShoppingBottom.visibility = if (editandoDesdeOrdenes) View.VISIBLE else View.GONE
+        binding.btnContinueShoppingBottom.text = "Agregar artículos"
         binding.btnContinueShoppingBottom.setOnClickListener { seguirComprando() }
         binding.btnCheckout.setOnClickListener {
             if (CartManager.currentItems.isEmpty()) return@setOnClickListener

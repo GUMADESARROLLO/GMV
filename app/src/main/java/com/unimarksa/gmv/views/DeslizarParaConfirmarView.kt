@@ -61,6 +61,7 @@ class DeslizarParaConfirmarView @JvmOverloads constructor(
         set(value) {
             field = value
             if (value) iniciarGiro() else detenerGiro()
+            actualizarInvitacion()
             invalidate()
         }
 
@@ -113,6 +114,9 @@ class DeslizarParaConfirmarView @JvmOverloads constructor(
     private var anguloCarga = 0f
     private var animMovimiento: ValueAnimator? = null
     private var animGiro: ValueAnimator? = null
+    private var animInvita: ValueAnimator? = null
+    /** Fase (0..1) de la ola que recorre los chevrons invitando a deslizar. */
+    private var faseInvita = 0f
     private var tracker: VelocityTracker? = null
 
     init {
@@ -169,21 +173,28 @@ class DeslizarParaConfirmarView @JvmOverloads constructor(
         val alfaTexto = ((1f - progreso * 1.6f).coerceIn(0f, 1f) * 255).toInt()
         if (alfaTexto > 0) {
             pTexto.alpha = alfaTexto
-            pChevron.alpha = (alfaTexto * 0.7f).toInt()
-            val inicioLibre = if (direccion == Direccion.IZQUIERDA_A_DERECHA) diametro + margen * 2 else 0f
+            // Texto centrado en toda la pista (no en el espacio libre junto al círculo)
             val anchoLibre = w - diametro - margen * 2
-            val centroTexto = inicioLibre + anchoLibre / 2f
+            val centroTexto = w / 2f
             val textoVisible = TextUtils.ellipsize(texto, pTexto, anchoLibre - 48 * dp, TextUtils.TruncateAt.END).toString()
             val baseY = cy - (pTexto.descent() + pTexto.ascent()) / 2f
             canvas.drawText(textoVisible, centroTexto, baseY, pTexto)
 
-            // Dos chevrons del lado hacia donde hay que deslizar
+            // Dos chevrons hacia donde hay que deslizar. En reposo, una ola los recorre: cada uno se
+            // ilumina y avanza un poco, uno tras otro, invitando a deslizar.
             val anchoTexto = pTexto.measureText(textoVisible)
             val s = 4.5f * dp
             val hacia = if (direccion == Direccion.IZQUIERDA_A_DERECHA) 1f else -1f
             val baseX = centroTexto + hacia * (anchoTexto / 2f + 14 * dp)
+            val invitando = animInvita != null && !arrastrando && desplazamiento == 0f
             for (i in 0..1) {
-                val x = baseX + hacia * i * 8 * dp
+                // Pulso suave por chevron, desfasado: 0 = apagado, 1 = máximo
+                val pulso = if (invitando) {
+                    val t = ((faseInvita - i * 0.22f) % 1f + 1f) % 1f
+                    if (t < 0.5f) kotlin.math.sin(t / 0.5f * Math.PI).toFloat() else 0f
+                } else 0.6f
+                val x = baseX + hacia * (i * 8 * dp + pulso * 3 * dp)
+                pChevron.alpha = (alfaTexto * (0.35f + 0.65f * pulso)).toInt()
                 pathChevron.reset()
                 pathChevron.moveTo(x - hacia * s, cy - s * 1.3f)
                 pathChevron.lineTo(x, cy)
@@ -313,6 +324,7 @@ class DeslizarParaConfirmarView @JvmOverloads constructor(
     private fun completar() {
         if (confirmado) return
         confirmado = true
+        actualizarInvitacion()
         performHapticFeedback(
             if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM
             else HapticFeedbackConstants.LONG_PRESS
@@ -326,6 +338,7 @@ class DeslizarParaConfirmarView @JvmOverloads constructor(
     fun reiniciar() {
         confirmado = false
         cargando = false
+        actualizarInvitacion()
         animarA(0f, null)
     }
 
@@ -365,13 +378,46 @@ class DeslizarParaConfirmarView @JvmOverloads constructor(
         animGiro = null
     }
 
+    // ── Invitación a deslizar (chevrons animados) ────────────────────────────
+
+    /** Corre mientras el control está en reposo y habilitado; sin animaciones del sistema queda fija. */
+    private fun actualizarInvitacion() {
+        val debe = isAttachedToWindow && isEnabled && !confirmado && !cargando &&
+            ValueAnimator.areAnimatorsEnabled()
+        if (debe && animInvita == null) {
+            animInvita = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1600
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = LinearInterpolator()
+                addUpdateListener {
+                    faseInvita = it.animatedValue as Float
+                    // Solo redibuja si se ve la ola (en reposo)
+                    if (!arrastrando && desplazamiento == 0f) invalidate()
+                }
+                start()
+            }
+        } else if (!debe && animInvita != null) {
+            animInvita?.cancel()
+            animInvita = null
+            invalidate()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        actualizarInvitacion()
+    }
+
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
+        actualizarInvitacion()
         invalidate()
     }
 
     override fun onDetachedFromWindow() {
         animMovimiento?.cancel()
+        animInvita?.cancel()
+        animInvita = null
         detenerGiro()
         tracker?.recycle()
         tracker = null
