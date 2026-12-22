@@ -98,7 +98,7 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
     }
 
     private fun refreshPayments() {
-        val pagos = PagoManager.pagos
+        val pagos = PagoManager.pagosDe(clienteCodigo)
         binding.tvFacturasCount.text = pagos.size.toString()
         binding.lytPagos.removeAllViews()
         val inflater = LayoutInflater.from(this)
@@ -205,7 +205,7 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
     }
 
     private fun updateTotals() {
-        binding.tvTotalRecibido.text = "C$ ${fmt.format(PagoManager.totalRecibido)}"
+        binding.tvTotalRecibido.text = "C$ ${fmt.format(PagoManager.totalRecibidoDe(clienteCodigo))}"
     }
 
     private fun showProgressDialog() {
@@ -246,9 +246,9 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
         binding.btnEdit.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Cancelar recibo")
-                .setMessage("Se perder\u00e1n todos los pagos registrados. \u00bfContinuar?")
+                .setMessage("Se perder\u00e1n los pagos registrados de este cliente. \u00bfContinuar?")
                 .setPositiveButton("S\u00ed, cancelar") { _, _ ->
-                    PagoManager.clear()
+                    PagoManager.vaciarCliente(clienteCodigo)
                     onBackPressedDispatcher.onBackPressed()
                 }
                 .setNegativeButton("No", null)
@@ -268,7 +268,7 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
         }
 
         deslizar.onConfirmado = confirmar@{
-            if (PagoManager.count == 0) {
+            if (PagoManager.pagosDe(clienteCodigo).isEmpty()) {
                 aviso("Sin pagos", "Agrega al menos un pago antes de enviar.")
                 return@confirmar
             }
@@ -299,14 +299,14 @@ class ReciboColectorActivity : AppCompatActivity(), DatePickerDialog.OnDateSetLi
                 clienteNombre = clienteNombre,
                 fechaRecibo = selectedDate,
                 reciboNumero = receiptNumber,
-                pagos = PagoManager.pagos,
-                total = PagoManager.totalRecibido,
+                pagos = PagoManager.pagosDe(clienteCodigo),
+                total = PagoManager.totalRecibidoDe(clienteCodigo),
                 observaciones = observaciones,
                 onResult = { serverResponse ->
                     when {
                         serverResponse == "Nuevo" -> {
                             deslizar.cargando = false
-                            PagoManager.clear()
+                            PagoManager.vaciarCliente(clienteCodigo)
                             showSuccessDialog()
                         }
                         serverResponse == "Existe" -> {

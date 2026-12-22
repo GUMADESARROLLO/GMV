@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Registrar pago de una factura — mismo lenguaje que Solicitar aumento:
-     campos blancos con borde (el activo con borde azul rey), teclado Widget.GMV.Tecla,
-     selector de tipo como control segmentado y botón principal azul rey. -->
+<!-- Registrar pago de una factura: se elige una opción (Cancelación / Contado / Otro monto)
+     en tarjetas; debajo, en filas: N/C, retención, descuento (editable) y valor recibido.
+     Todo en córdobas. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
     android:paddingTop="8dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="20dp">
 
     <View
         android:layout_width="40dp"
@@ -19,22 +18,38 @@
         android:background="@drawable/bg_chip_pill"
         android:backgroundTint="@color/umk_line" />
 
-    <!-- Encabezado: título + saldo de la factura -->
+    <!-- Encabezado: título + factura a la izquierda, saldo en rojo a la derecha -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:letterSpacing="-0.01"
-            android:text="Registrar pago"
-            android:textColor="@color/umk_ink"
-            android:textFontWeight="800"
-            android:textSize="18sp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="-0.01"
+                android:text="Registrar pago"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="800"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/tv_info_factura"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Factura"
+                android:textColor="@color/umk_ink_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -61,235 +76,302 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Tipo de pago (control segmentado) -->
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_abono"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="4dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="4dp"
-            android:text="Abono"
-            android:textAllCaps="false"
-            android:textFontWeight="700"
-            android:textSize="14sp"
-            app:cornerRadius="12dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_cancelacion"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:layout_marginHorizontal="4dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="4dp"
-            android:text="Cancelación"
-            android:textAllCaps="false"
-            android:textFontWeight="700"
-            android:textSize="14sp"
-            app:cornerRadius="12dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_contado"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:layout_marginStart="4dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="4dp"
-            android:text="Contado"
-            android:textAllCaps="false"
-            android:textFontWeight="700"
-            android:textSize="14sp"
-            app:cornerRadius="12dp" />
-    </LinearLayout>
-
-    <!-- Campos: tocar uno lo activa para el teclado -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:orientation="vertical">
+        android:fillViewport="true">
 
         <LinearLayout
-            android:id="@+id/lyt_field_nc"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:background="@drawable/bg_campo_monto"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp">
+
+            <!-- Cancelación y Contado en la misma fila -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/opt_cancelacion"
+                    style="@style/GMV.OpcionPago"
+                    android:layout_width="0dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:gravity="start"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.radiobutton.MaterialRadioButton
+                            android:id="@+id/rb_cancelacion"
+                            style="@style/GMV.OpcionPago.Radio"
+                            android:minWidth="0dp"
+                            android:minHeight="0dp" />
+
+                        <TextView
+                            style="@style/GMV.OpcionPago.Titulo"
+                            android:layout_marginStart="2dp"
+                            android:text="Cancelación" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_monto_cancelacion"
+                        style="@style/GMV.OpcionPago.Monto"
+                        android:layout_width="match_parent"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:maxLines="1"
+                        android:text="C$ 0.00"
+                        app:autoSizeMaxTextSize="18sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/opt_contado"
+                    style="@style/GMV.OpcionPago"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:gravity="start"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.radiobutton.MaterialRadioButton
+                            android:id="@+id/rb_contado"
+                            style="@style/GMV.OpcionPago.Radio"
+                            android:minWidth="0dp"
+                            android:minHeight="0dp" />
+
+                        <TextView
+                            style="@style/GMV.OpcionPago.Titulo"
+                            android:layout_marginStart="2dp"
+                            android:text="Contado" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_monto_contado"
+                        style="@style/GMV.OpcionPago.Monto"
+                        android:layout_width="match_parent"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center_vertical"
+                        android:maxLines="1"
+                        android:text="C$ 0.00"
+                        app:autoSizeMaxTextSize="18sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Otro monto (abono, sin descuento) -->
+            <LinearLayout
+                android:id="@+id/opt_abono"
+                style="@style/GMV.OpcionPago"
+                android:layout_marginTop="10dp">
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/rb_abono"
+                    style="@style/GMV.OpcionPago.Radio" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/GMV.OpcionPago.Titulo"
+                        android:text="Otro monto" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Abono · sin descuento"
+                        android:textColor="@color/umk_ink_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/lyt_monto_abono"
+                    android:layout_width="164dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_campo_monto"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="C$"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="800"
+                        android:textSize="16sp" />
+
+                    <EditText
+                        android:id="@+id/et_monto_abono"
+                        style="@style/GMV.CampoMonto"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:contentDescription="Monto del abono"
+                        android:imeOptions="actionDone" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/tv_error_pago"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Valor N/C"
-                android:textColor="@color/umk_ink_soft"
-                android:textSize="14sp" />
+                android:layout_marginTop="8dp"
+                android:paddingHorizontal="4dp"
+                android:textColor="@color/umk_danger"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/tv_field_nc"
-                android:layout_width="0dp"
+            <!-- Campos de arriba hacia abajo: N/C, Retención, Descuento y Valor recibido,
+                 cada uno en su fila con la etiqueta adentro a la izquierda -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFeatureSettings="tnum"
-                android:gravity="end"
-                android:maxLines="1"
-                android:text="0.00"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
-                android:textSize="18sp" />
+                android:layout_marginTop="12dp"
+                android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_campo_monto"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Valor N/C"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/et_nc"
+                    style="@style/GMV.CampoMonto"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="Valor de la nota de crédito"
+                    android:imeOptions="actionNext"
+                    android:nextFocusForward="@id/et_retencion" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_campo_monto"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Retención"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/et_retencion"
+                    style="@style/GMV.CampoMonto"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="Valor de la retención"
+                    android:imeOptions="actionDone" />
+            </LinearLayout>
+
+            <!-- Descuento: calculado con el % del cliente; se puede bajar (p. ej. a 0).
+                 A la izquierda el % que realmente se aplica (Desc. 2%) -->
+            <LinearLayout
+                android:id="@+id/lyt_descuento"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_campo_monto"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <TextView
+                    android:id="@+id/tv_pct_descuento"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Desc. 0%"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/et_descuento"
+                    style="@style/GMV.CampoMonto"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="Monto del descuento"
+                    android:enabled="false"
+                    android:imeOptions="actionDone" />
+            </LinearLayout>
+
+            <!-- Valor recibido: calculado, no se edita (lo que entra en efectivo/cheque) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_campo_monto_activo"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Valor recibido"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tv_neto_recibido"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="C$ 0.00"
+                    android:textColor="@color/umk_royal"
+                    android:textFontWeight="800"
+                    android:textSize="20sp" />
+            </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/lyt_field_retencion"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_campo_monto"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Retención"
-                android:textColor="@color/umk_ink_soft"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tv_field_retencion"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFeatureSettings="tnum"
-                android:gravity="end"
-                android:maxLines="1"
-                android:text="0.00"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
-                android:textSize="18sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/lyt_field_descuento"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_campo_monto"
-            android:clickable="false"
-            android:focusable="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp">
-
-            <TextView
-                android:id="@+id/tv_etiqueta_descuento"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Descuento"
-                android:textColor="@color/umk_ink_soft"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tv_field_descuento"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFeatureSettings="tnum"
-                android:gravity="end"
-                android:maxLines="1"
-                android:text="0.00"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
-                android:textSize="18sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/lyt_field_recibido"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_campo_monto"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Valor recibido"
-                android:textColor="@color/umk_ink_soft"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/tv_field_recibido"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFeatureSettings="tnum"
-                android:gravity="end"
-                android:maxLines="1"
-                android:text="0.00"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
-                android:textSize="18sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Teclado -->
-    <GridLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="-5dp"
-        android:layout_marginTop="10dp"
-        android:columnCount="3">
-
-            <Button android:id="@+id/btn_7" style="@style/KeyStyle" android:text="7" />
-            <Button android:id="@+id/btn_8" style="@style/KeyStyle" android:text="8" />
-            <Button android:id="@+id/btn_9" style="@style/KeyStyle" android:text="9" />
-
-            <Button android:id="@+id/btn_4" style="@style/KeyStyle" android:text="4" />
-            <Button android:id="@+id/btn_5" style="@style/KeyStyle" android:text="5" />
-            <Button android:id="@+id/btn_6" style="@style/KeyStyle" android:text="6" />
-
-            <Button android:id="@+id/btn_1" style="@style/KeyStyle" android:text="1" />
-            <Button android:id="@+id/btn_2" style="@style/KeyStyle" android:text="2" />
-            <Button android:id="@+id/btn_3" style="@style/KeyStyle" android:text="3" />
-
-            <Button android:id="@+id/btn_0" style="@style/KeyStyle" android:text="0" />
-            <Button android:id="@+id/btn_dot" style="@style/KeyStyle" android:text="." />
-            <Button android:id="@+id/btn_delete" style="@style/KeyStyle" android:contentDescription="Borrar dígito" android:text="⌫" />
-    </GridLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_confirmar_accion"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="16dp"
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:stateListAnimator="@animator/button_press"

@@ -14,5 +14,7 @@ data class ReciboCartEntity(
     val valorRecibido: Double = 0.0,
     val saldo: Double = 0.0,
     val action: String,
-    val estado: String = "pendiente"
+    val estado: String = "pendiente",
+    /** Cliente del pago (columna agregada en la versión 7 de la base; '' = pago viejo sin cliente). */
+    val codCliente: String = ""
 )

@@ -28,6 +28,8 @@ import java.util.Locale
 class ListadoPagosActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityListadoPagosBinding
+    /** Cliente de esta pantalla: solo se listan y se vacían sus pagos. */
+    private var codCliente = ""
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +38,7 @@ class ListadoPagosActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         val codClient = intent.getStringExtra("codCliente") ?: ""
+        codCliente = codClient
         val namClient = intent.getStringExtra("nomCliente") ?: ""
 
 
@@ -60,10 +63,10 @@ class ListadoPagosActivity : AppCompatActivity() {
         binding.btnClearPagos.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Vaciar pagos")
-                .setMessage("Se eliminarán todos los pagos registrados. ¿Continuar?")
+                .setMessage("Se eliminarán los pagos registrados de este cliente. ¿Continuar?")
                 .setIcon(R.drawable.ic_trash)
                 .setPositiveButton("Vaciar") { _, _ ->
-                    PagoManager.clear()
+                    PagoManager.vaciarCliente(codCliente)
                     refreshPagos()
                 }
                 .setNegativeButton("Cancelar", null)
@@ -79,7 +82,7 @@ class ListadoPagosActivity : AppCompatActivity() {
     }
 
     private fun refreshPagos() {
-        val pagos = PagoManager.pagos
+        val pagos = PagoManager.pagosDe(codCliente)
         binding.btnClearPagos.visibility = if (pagos.isEmpty()) View.GONE else View.VISIBLE
         binding.lytPagos.removeAllViews()
 
@@ -95,16 +98,18 @@ class ListadoPagosActivity : AppCompatActivity() {
             binding.btnContinuar.alpha = 1.0f
 
             val inflater = LayoutInflater.from(this)
-            for ((idx, pago) in pagos.withIndex()) {
+            for (pago in pagos) {
                 val row = inflater.inflate(R.layout.item_resumen_pago, binding.lytPagos, false)
                 FilaPago.llenar(row, pago)
+                // Índice en la lista completa (de todos los clientes), que es la que se modifica
+                val global = PagoManager.indiceDe(pago.numero)
                 row.setOnLongClickListener {
-                    removePago(idx)
+                    removePago(global)
                     true
                 }
                 // Deslizar a la izquierda para eliminar (con "Deshacer")
                 val fila = FilaDeslizable(this, row)
-                fila.onEliminar = { eliminarConDeshacer(idx) }
+                fila.onEliminar = { eliminarConDeshacer(global) }
                 binding.lytPagos.addView(fila)
             }
         }

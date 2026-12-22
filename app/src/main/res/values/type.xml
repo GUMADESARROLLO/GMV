@@ -152,4 +152,65 @@
         <item name="android:layout_columnWeight">1</item>
         <item name="android:layout_margin">5dp</item>
     </style>
+
+    <!-- Registrar pago: tarjetas de opción (Cancelación / Contado / Otro monto) -->
+    <style name="GMV.OpcionPago" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">76dp</item>
+        <item name="android:background">@drawable/bg_opcion_pago</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingVertical">12dp</item>
+    </style>
+
+    <style name="GMV.OpcionPago.Radio" parent="Widget.Material3.CompoundButton.RadioButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="buttonTint">@color/umk_royal</item>
+        <item name="useMaterialThemeColors">false</item>
+    </style>
+
+    <style name="GMV.OpcionPago.Titulo" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/umk_ink</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="GMV.OpcionPago.Monto" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/umk_ink</item>
+        <item name="android:textFontWeight">800</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+
+    <!-- Campo de monto con teclado numérico del sistema, sin subrayado -->
+    <style name="GMV.CampoMonto" parent="">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@null</item>
+        <item name="android:digits">0123456789.,</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:gravity">end|center_vertical</item>
+        <item name="android:hint">0.00</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:inputType">numberDecimal</item>
+        <item name="android:maxLength">14</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/umk_ink</item>
+        <item name="android:textColorHint">@color/umk_silver</item>
+        <item name="android:textFontWeight">800</item>
+        <item name="android:textSize">18sp</item>
+    </style>
 </resources>

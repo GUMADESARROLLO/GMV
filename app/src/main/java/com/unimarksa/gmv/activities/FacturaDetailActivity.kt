@@ -28,6 +28,8 @@ class FacturaDetailActivity : AppCompatActivity() {
         const val EXTRA_READ_ONLY = "readOnly"
         const val EXTRA_DESC_CONTADO = "descContado"
         const val EXTRA_DESC_CANCELACION = "descCancelacion"
+        /** Cliente de la factura: el pago queda en el recibo de ese cliente. */
+        const val EXTRA_COD_CLIENTE = "codCliente"
     }
 
     private lateinit var binding: ActivityFacturaDetailBinding
@@ -66,7 +68,7 @@ class FacturaDetailActivity : AppCompatActivity() {
             binding.lytBottomActions.visibility = View.GONE
         } else {
             binding.btnRegistrarPago.setOnClickListener {
-                showPagoDialog()
+                confirmarYRegistrarPago()
             }
         }
     }
@@ -177,10 +179,24 @@ class FacturaDetailActivity : AppCompatActivity() {
         sheet.show()
     }
 
+    /** Si la factura ya está en el recibo, avisa y deja reemplazar ese pago en vez de duplicarlo. */
+    private fun confirmarYRegistrarPago() {
+        val numero = factura?.numero.orEmpty()
+        val previo = PagoManager.pagos.getOrNull(PagoManager.indiceDe(numero))
+        if (previo == null) { showPagoDialog(); return }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Ya está en el recibo")
+            .setMessage("La factura $numero ya se agregó con C$ ${"%,.2f".format(previo.valorRecibido)} recibido. ¿Quieres reemplazar ese pago?")
+            .setPositiveButton("Reemplazar") { _, _ -> showPagoDialog() }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     private fun showPagoDialog() {
         val dialog = PagoFacturaDialog()
         val saldoStr = factura?.saldo ?: "0.00"
         dialog.setSaldo(saldoStr.replace(",", "").trim().toDoubleOrNull() ?: 0.0)
+        dialog.setFactura(factura?.numero.orEmpty(), factura?.vencimiento.orEmpty())
         dialog.setDescuentos(
             contado = intent.getDoubleExtra(EXTRA_DESC_CONTADO, 0.0),
             cancelacion = intent.getDoubleExtra(EXTRA_DESC_CANCELACION, 0.0)
@@ -208,9 +224,12 @@ class FacturaDetailActivity : AppCompatActivity() {
                 valorRecibido = recVal,
                 saldo = saldoVal,
                 action = action,
-                estado = estado
+                estado = estado,
+                codCliente = intent.getStringExtra(EXTRA_COD_CLIENTE).orEmpty()
             )
-            PagoManager.add(pago)
+            // Reemplaza el pago anterior de esta factura (misma posición) en vez de duplicarlo
+            val previo = PagoManager.indiceDe(pago.numero)
+            if (previo >= 0) PagoManager.reemplazar(previo, pago) else PagoManager.add(pago)
 
             Snackbar.make(binding.root, "Pago agregado a la lista", Snackbar.LENGTH_LONG).show()
         }

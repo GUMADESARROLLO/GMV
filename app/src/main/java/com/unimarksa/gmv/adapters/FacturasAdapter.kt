@@ -21,6 +21,14 @@ class FacturasAdapter(
 
     var onItemClick: (ItemFacturaPendiente) -> Unit = {}
 
+    /** Facturas que ya están en el recibo: se muestran con check verde y atenuadas. */
+    var enRecibo: Set<String> = emptySet()
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyDataSetChanged()
+        }
+
     private val selectedPositions = mutableSetOf<Int>()
     var onSelectionChanged: ((count: Int, total: Double) -> Unit)? = null
 
@@ -28,6 +36,35 @@ class FacturasAdapter(
         get() = selectedPositions.map { items[it] }
 
     val selectedCount: Int get() = selectedPositions.size
+
+    /**
+     * Modo selección: se entra con el botón "Seleccionar" (o pulsación larga, como atajo).
+     * Mientras está activo, tocar una factura la marca en vez de abrir el detalle,
+     * aunque todavía no haya ninguna marcada.
+     */
+    var modoSeleccion = false
+        private set
+
+    /** Facturas que se pueden marcar: las que todavía no están en el recibo. */
+    private val seleccionables: List<Int>
+        get() = items.indices.filter { items[it].numero !in enRecibo }
+
+    val todasSeleccionadas: Boolean
+        get() = seleccionables.isNotEmpty() && selectedPositions.containsAll(seleccionables)
+
+    /** Marca todas las pendientes de cobrar (o las desmarca si ya estaban todas). Sigue en modo selección. */
+    fun alternarTodas() {
+        modoSeleccion = true
+        if (todasSeleccionadas) selectedPositions.clear() else selectedPositions.addAll(seleccionables)
+        notifyDataSetChanged()
+        onSelectionChanged?.invoke(selectedCount, selectedTotal)
+    }
+
+    fun iniciarSeleccion() {
+        if (modoSeleccion) return
+        modoSeleccion = true
+        onSelectionChanged?.invoke(0, 0.0)
+    }
 
     val selectedTotal: Double
         get() = selectedPositions.sumOf {
@@ -37,6 +74,7 @@ class FacturasAdapter(
 
     fun clearSelection() {
         val copy = selectedPositions.toSet()
+        modoSeleccion = false
         selectedPositions.clear()
         copy.forEach { notifyItemChanged(it) }
         onSelectionChanged?.invoke(0, 0.0)
@@ -99,6 +137,7 @@ class FacturasAdapter(
         holder.tvFacturado.text = "Total C$ ${"%,.2f".format(facturado)}"
         holder.tvVencimiento.text = item.vencimiento
         bindEstado(holder.tvEstado, item.vencimiento)
+        val agregada = item.numero in enRecibo
 
         // setBackgroundColor reemplazaba la forma de la tarjeta (esquinas y borde); se usan drawables
         if (isSelected) {
@@ -106,21 +145,34 @@ class FacturasAdapter(
             holder.lytIconStatus.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.umk_royal)
             holder.ivStatusIcon.setImageResource(R.drawable.ic_check)
             holder.ivStatusIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.umk_paper))
+        } else if (agregada) {
+            holder.itemView.setBackgroundResource(R.drawable.bg_tarjeta_perfil)
+            holder.lytIconStatus.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.umk_success_tint)
+            holder.ivStatusIcon.setImageResource(R.drawable.ic_check)
+            holder.ivStatusIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.umk_success))
+            holder.tvEstado.visibility = View.VISIBLE
+            holder.tvEstado.text = "En el recibo"
+            holder.tvEstado.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.umk_success_tint)
+            holder.tvEstado.setTextColor(ContextCompat.getColor(ctx, R.color.umk_success))
         } else {
             holder.itemView.setBackgroundResource(R.drawable.bg_tarjeta_perfil)
             holder.lytIconStatus.backgroundTintList = ContextCompat.getColorStateList(ctx, R.color.umk_royal_tint)
             holder.ivStatusIcon.setImageResource(R.drawable.ic_receipt_long)
             holder.ivStatusIcon.setColorFilter(ContextCompat.getColor(ctx, R.color.umk_royal))
         }
+        // Ya agregada: atenuada para distinguirla de las pendientes por cobrar
+        holder.itemView.alpha = if (agregada && !isSelected) 0.6f else 1f
         holder.itemView.isSelected = isSelected
         holder.itemView.contentDescription =
-            "Factura ${item.numero}, saldo C$ ${"%,.2f".format(saldo)}" + if (isSelected) ", seleccionada" else ""
+            "Factura ${item.numero}, saldo C$ ${"%,.2f".format(saldo)}" +
+                (if (agregada) ", ya está en el recibo" else "") +
+                (if (isSelected) ", seleccionada" else "")
 
         // En modo selección, tocar alterna; fuera de él, tocar abre el detalle
         holder.itemView.setOnClickListener {
             val pos = holder.bindingAdapterPosition
             if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
-            if (selectedPositions.isNotEmpty()) toggleSelection(pos) else onItemClick(items[pos])
+            if (modoSeleccion) toggleSelection(pos) else onItemClick(items[pos])
         }
 
         holder.itemView.setOnLongClickListener {
@@ -134,6 +186,7 @@ class FacturasAdapter(
     }
 
     private fun toggleSelection(position: Int) {
+        modoSeleccion = true
         if (position in selectedPositions) {
             selectedPositions.remove(position)
         } else {

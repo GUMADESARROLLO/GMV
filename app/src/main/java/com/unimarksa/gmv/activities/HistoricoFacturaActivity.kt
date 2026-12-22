@@ -111,6 +111,7 @@ class HistoricoFacturaActivity : AppCompatActivity() {
                 vencimiento = factura.vencimiento.ifEmpty { factura.fecha },
                 saldoActual = factura.saldo.ifEmpty { factura.total }
             ))
+            intent.putExtra(FacturaDetailActivity.EXTRA_COD_CLIENTE, this.intent.getStringExtra("codCliente").orEmpty())
             intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO,
                 this.intent.getDoubleExtra(FacturaDetailActivity.EXTRA_DESC_CONTADO, 0.0))
             intent.putExtra(FacturaDetailActivity.EXTRA_DESC_CANCELACION,

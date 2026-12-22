@@ -8,5 +8,7 @@ data class ItemPagoFactura(
     val valorRecibido: Double,
     val saldo: Double = 0.0,
     val action: String,
-    val estado: String = "pendiente"
+    val estado: String = "pendiente",
+    /** Cliente dueño de la factura: el recibo en el teléfono se arma por cliente. */
+    val codCliente: String = ""
 )
