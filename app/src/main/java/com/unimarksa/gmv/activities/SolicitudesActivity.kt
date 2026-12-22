@@ -1,9 +1,11 @@
 package com.unimarksa.gmv.activities
 
+import android.animation.ValueAnimator
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -23,7 +25,7 @@ import java.util.Locale
 
 /**
  * Solicitudes de incremento: se descargan todas una vez y el rango de fechas filtra en local
- * (cambiar el rango no hace otra petición; deslizar hacia abajo recarga).
+ * (cambiar el rango no hace otra petición; deslizar hacia abajo o "Reintentar" recarga).
  */
 class SolicitudesActivity : AppCompatActivity() {
 
@@ -53,6 +55,7 @@ class SolicitudesActivity : AppCompatActivity() {
         }
 
         FechasRango.RANGOS.forEach { (id, _) -> findViewById<View>(id).setOnClickListener { aplicarRango(id) } }
+        findViewById<RecyclerView>(R.id.rvSolicitudes).layoutManager = LinearLayoutManager(this)
         aplicarRango(R.id.rango7)
 
         cargarSolicitudes()
@@ -94,11 +97,21 @@ class SolicitudesActivity : AppCompatActivity() {
     private fun marcarRango(id: Int?) {
         rangoActivo = id
         FechasRango.marcarRango(this, id)
-        findViewById<TextView>(R.id.tvResumenTitulo).text = FechasRango.tituloResumen(
-            id,
-            findViewById<TextView>(R.id.tvDateFrom).text.toString(),
-            findViewById<TextView>(R.id.tvDateTo).text.toString()
+        findViewById<TextView>(R.id.tvResumenTitulo).text = SolicitudesAdapter.enOracion(
+            FechasRango.tituloResumen(
+                id,
+                findViewById<TextView>(R.id.tvDateFrom).text.toString(),
+                findViewById<TextView>(R.id.tvDateTo).text.toString()
+            )
         )
+    }
+
+    /** Lectores de pantalla: "Desde, 2026-12-15, cambiar fecha". */
+    private fun describirFechas() {
+        findViewById<View>(R.id.cardDateFrom).contentDescription =
+            "Desde, ${findViewById<TextView>(R.id.tvDateFrom).text}, cambiar fecha"
+        findViewById<View>(R.id.cardDateTo).contentDescription =
+            "Hasta, ${findViewById<TextView>(R.id.tvDateTo).text}, cambiar fecha"
     }
 
     private fun updateDesde(date: String) {
@@ -122,8 +135,10 @@ class SolicitudesActivity : AppCompatActivity() {
         if (desde > hasta) { val t = desde; desde = hasta; hasta = t }
 
         if (rangoActivo == null) {
-            findViewById<TextView>(R.id.tvResumenTitulo).text = FechasRango.rangoLegible(desde, hasta)
+            findViewById<TextView>(R.id.tvResumenTitulo).text =
+                SolicitudesAdapter.enOracion(FechasRango.rangoLegible(desde, hasta))
         }
+        describirFechas()
 
         // La fecha viene como "yyyy-MM-dd HH:mm:ss"; si no se puede leer, la solicitud se muestra igual.
         val visibles = todasLasSolicitudes.filter {
@@ -132,7 +147,8 @@ class SolicitudesActivity : AppCompatActivity() {
         }
 
         val total = visibles.sumOf { SolicitudesAdapter.monto(it.monto) }
-        findViewById<TextView>(R.id.tvTotalMonto).text = "Σ C$ ${fmt.format(total)}"
+        findViewById<TextView>(R.id.tvTotalMonto).text = "C$ ${fmt.format(total)}"
+        findViewById<View>(R.id.lytTotal).contentDescription = "Total solicitado C$ ${fmt.format(total)}"
 
         val aprobadas = visibles.count { SolicitudesAdapter.estadoDe(it.estado) == SolicitudesAdapter.Estado.APROBADA }
         val pendientes = visibles.count { SolicitudesAdapter.estadoDe(it.estado) == SolicitudesAdapter.Estado.PENDIENTE }
@@ -146,10 +162,23 @@ class SolicitudesActivity : AppCompatActivity() {
         if (visibles.isEmpty()) {
             val error = errorCarga
             findViewById<TextView>(R.id.tvEmptyTitulo).text =
-                if (error != null) "No se pudo cargar" else "Sin solicitudes"
-            findViewById<TextView>(R.id.tvEmptySubtitulo).text =
-                if (error != null) "$error\nDesliza hacia abajo para reintentar"
-                else "No hay solicitudes en este rango de fechas"
+                if (error != null) "No se pudieron cargar las solicitudes" else "Sin solicitudes en este rango"
+            findViewById<ImageView>(R.id.ivEmptyIcono)
+                .setImageResource(if (error != null) R.drawable.ic_cloud else R.drawable.ic_receipt_long)
+            // Siguiente paso: reintentar si falló; si solo está vacío, ampliar a 30 días (si aún no se ve un rango amplio)
+            val ampliar = error == null && rangoActivo != R.id.rango30 && rangoActivo != R.id.rangoMes
+            findViewById<TextView>(R.id.tvEmptySubtitulo).text = when {
+                error != null -> "${error.trimEnd('.')}. Revisa tu conexión e inténtalo de nuevo."
+                ampliar -> "Prueba con un rango más amplio o elige otras fechas."
+                else -> "Elige otras fechas arriba o desliza hacia abajo para actualizar."
+            }
+            findViewById<TextView>(R.id.btnEmptyAccion).apply {
+                visibility = if (error != null || ampliar) View.VISIBLE else View.GONE
+                text = if (error != null) "Reintentar" else "Ver últimos 30 días"
+                setOnClickListener {
+                    if (error != null) cargarSolicitudes() else aplicarRango(R.id.rango30)
+                }
+            }
             findViewById<View>(R.id.lyt_empty).visibility = View.VISIBLE
             rv.visibility = View.GONE
             rv.adapter = null
@@ -158,7 +187,6 @@ class SolicitudesActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.lyt_empty).visibility = View.GONE
         rv.visibility = View.VISIBLE
-        rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = SolicitudesAdapter(visibles) { solicitud ->
             val monto = solicitud.monto.replace(",", "").toDoubleOrNull() ?: 0.0
             val saldo = solicitud.saldoActual.replace(",", "").toDoubleOrNull() ?: 0.0
@@ -177,7 +205,10 @@ class SolicitudesActivity : AppCompatActivity() {
                 putExtra("estado", solicitud.estado)
             }
             startActivity(intent)
-            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+            // Sin deslizamiento si el usuario quitó las animaciones del sistema
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+            }
         }
     }
 

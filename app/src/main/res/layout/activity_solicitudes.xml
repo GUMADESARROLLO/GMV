@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solicitudes de aumento — mismo lenguaje que Reporte de facturación:
-     arriba fijo (header, fechas, línea de total), solo la lista se desplaza,
-     rangos rápidos fijos abajo. -->
+<!-- Solicitudes de aumento: arriba fijo (header, fechas, resumen del rango), solo la lista
+     se desplaza (agrupada por día en una tarjeta por día), rangos rápidos fijos abajo.
+     Vacío/error con siguiente paso (Reintentar / ver 30 días); deslizar hacia abajo recarga. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -19,18 +19,18 @@
         <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="68dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp">
 
             <ImageButton
                 android:id="@+id/btn_back"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_boton_circular"
                 android:contentDescription="Regresar"
-                android:padding="11dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_arrow_left"
                 app:tint="@color/umk_ink" />
@@ -40,12 +40,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
                 android:layout_weight="1"
+                android:accessibilityHeading="true"
                 android:ellipsize="end"
                 android:letterSpacing="-0.01"
                 android:maxLines="1"
-                android:text="Solicitudes"
+                android:text="Solicitudes de aumento"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="700"
                 android:textSize="20sp" />
         </LinearLayout>
 
@@ -100,7 +101,7 @@
                         android:fontFeatureSettings="tnum"
                         android:text=""
                         android:textColor="@color/umk_ink"
-                        android:textFontWeight="700"
+                        android:textFontWeight="600"
                         android:textSize="15sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -154,7 +155,7 @@
                         android:fontFeatureSettings="tnum"
                         android:text=""
                         android:textColor="@color/umk_ink"
-                        android:textFontWeight="700"
+                        android:textFontWeight="600"
                         android:textSize="15sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -167,9 +168,10 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_panel_inferior"
             android:gravity="center_vertical"
-            android:minHeight="48dp"
+            android:minHeight="56dp"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -182,11 +184,11 @@
                     android:id="@+id/tvResumenTitulo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.06"
-                    android:text="ÚLTIMOS 7 DÍAS"
+                    android:accessibilityHeading="true"
+                    android:text="Últimos 7 días"
                     android:textColor="@color/umk_ink"
-                    android:textFontWeight="800"
-                    android:textSize="13sp" />
+                    android:textFontWeight="700"
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/tvCount"
@@ -194,20 +196,39 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
+                    android:accessibilityLiveRegion="polite"
                     android:text="0 solicitudes"
                     android:textColor="@color/umk_ink_muted"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvTotalMonto"
+            <LinearLayout
+                android:id="@+id/lytTotal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFeatureSettings="tnum"
-                android:text="Σ C$ 0.00"
-                android:textColor="@color/umk_success"
-                android:textFontWeight="800"
-                android:textSize="17sp" />
+                android:focusable="true"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:text="Total solicitado"
+                    android:textColor="@color/umk_ink_muted"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvTotalMonto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:importantForAccessibility="no"
+                    android:text="C$ 0.00"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="17sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -236,10 +257,13 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:orientation="vertical"
+                        android:accessibilityLiveRegion="polite"
+                        android:paddingHorizontal="16dp"
                         android:paddingVertical="48dp"
                         android:visibility="gone">
 
                         <ImageView
+                            android:id="@+id/ivEmptyIcono"
                             android:layout_width="56dp"
                             android:layout_height="56dp"
                             android:background="@drawable/bg_icono_tile"
@@ -254,9 +278,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="14dp"
+                            android:accessibilityHeading="true"
                             android:text="Sin solicitudes"
                             android:textColor="@color/umk_ink"
-                            android:textFontWeight="800"
+                            android:textFontWeight="700"
                             android:textSize="17sp" />
 
                         <TextView
@@ -268,6 +293,24 @@
                             android:text="No hay solicitudes en este rango de fechas"
                             android:textColor="@color/umk_ink_muted"
                             android:textSize="14sp" />
+
+                        <!-- Siguiente paso: "Reintentar" si falló la carga, o ampliar el rango si está vacío -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEmptyAccion"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="16dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="24dp"
+                            android:text="Reintentar"
+                            android:textAllCaps="false"
+                            android:textColor="@color/umk_paper"
+                            android:textFontWeight="600"
+                            android:textSize="15sp"
+                            android:visibility="gone"
+                            app:backgroundTint="@color/umk_royal"
+                            app:cornerRadius="12dp" />
                     </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
@@ -275,7 +318,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:nestedScrollingEnabled="false"
-                        tools:listitem="@layout/item_tarjeta_estado" />
+                        tools:listitem="@layout/item_solicitud_dia" />
                 </LinearLayout>
             </androidx.core.widget.NestedScrollView>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
@@ -292,7 +335,7 @@
             <LinearLayout
                 android:id="@+id/lytRangos"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_segmentado_track"
                 android:orientation="horizontal">
 
@@ -309,7 +352,8 @@
         android:id="@+id/lyt_loading"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#B3F2F5FA"
+        android:accessibilityLiveRegion="polite"
+        android:background="@color/umk_mist"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
@@ -322,6 +366,7 @@
             android:orientation="vertical">
 
             <ProgressBar
+                android:importantForAccessibility="no"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:indeterminateTint="@color/umk_royal" />

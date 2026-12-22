@@ -3,128 +3,133 @@ package com.unimarksa.gmv.adapters
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.models.SolicitudItem
 import com.unimarksa.gmv.tools.FechasRango
-import com.unimarksa.gmv.tools.TarjetaEstado
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.util.Date
 import java.util.Locale
 
 /**
- * Solicitudes agrupadas por día (mismo patrón que Facturación): un encabezado por fecha
- * (Hoy / Ayer / LUN 22 NOV) con la cantidad de solicitudes y el Σ del día, seguido de sus
- * solicitudes. Días más recientes primero.
+ * Solicitudes agrupadas por día: cada día es un encabezado en oración ("Hoy", "Lun 22 nov")
+ * con la cantidad de solicitudes, seguido de UNA tarjeta con sus solicitudes separadas por
+ * línea 1dp (lista agrupada, no una tarjeta por solicitud). Días más recientes primero.
  */
 class SolicitudesAdapter(
     items: List<SolicitudItem>,
     private val onClick: (SolicitudItem) -> Unit = {}
-) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+) : RecyclerView.Adapter<SolicitudesAdapter.DiaVH>() {
 
-    private sealed class Fila {
-        data class Dia(val titulo: String, val cantidad: Int, val total: Double) : Fila()
-        data class Solicitud(val item: SolicitudItem) : Fila()
-    }
+    private data class Dia(val fecha: Date?, val solicitudes: List<SolicitudItem>)
 
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
-    private val filas: List<Fila> = agrupar(items)
+    private val dias: List<Dia> = FechasRango.agruparPorDia(items) { it.fecha }.map { Dia(it.first, it.second) }
 
     class DiaVH(view: View) : RecyclerView.ViewHolder(view) {
         val titulo: TextView = view.findViewById(R.id.tvDiaTitulo)
         val conteo: TextView = view.findViewById(R.id.tvDiaConteo)
-        val total: TextView = view.findViewById(R.id.tvDiaTotal)
+        val filas: LinearLayout = view.findViewById(R.id.lytDiaFilas)
     }
 
-    override fun getItemViewType(position: Int) = if (filas[position] is Fila.Dia) TIPO_DIA else TIPO_SOLICITUD
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DiaVH =
+        DiaVH(LayoutInflater.from(parent.context).inflate(R.layout.item_solicitud_dia, parent, false))
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_reporte_dia, parent, false))
-        else TarjetaEstado(inflater.inflate(R.layout.item_tarjeta_estado, parent, false))
-    }
+    override fun onBindViewHolder(holder: DiaVH, position: Int) {
+        val dia = dias[position]
+        val titulo = enOracion(FechasRango.tituloDia(dia.fecha))
+        holder.titulo.text = titulo
+        holder.conteo.text = conteoSolicitudes(dia.solicitudes.size)
+        holder.titulo.contentDescription = "$titulo, ${holder.conteo.text}"
 
-    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-        when (val fila = filas[position]) {
-            is Fila.Dia -> {
-                holder as DiaVH
-                holder.titulo.text = fila.titulo
-                holder.conteo.text = conteoSolicitudes(fila.cantidad)
-                holder.total.text = "Σ C$ ${fmt.format(fila.total)}"
-                holder.itemView.contentDescription =
-                    "${fila.titulo}, ${holder.conteo.text}, total C$ ${fmt.format(fila.total)}"
-            }
-            is Fila.Solicitud -> bindSolicitud(holder as TarjetaEstado, fila.item)
+        val inflater = LayoutInflater.from(holder.itemView.context)
+        holder.filas.removeAllViews()
+        dia.solicitudes.forEachIndexed { i, item ->
+            if (i > 0) holder.filas.addView(separador(holder.filas))
+            val fila = inflater.inflate(R.layout.item_solicitud, holder.filas, false)
+            bindSolicitud(fila, item)
+            holder.filas.addView(fila)
         }
+    }
+
+    /** Línea 1dp umk_line con sangría a la izquierda, como en las listas agrupadas de iOS. */
+    private fun separador(padre: ViewGroup): View = View(padre.context).apply {
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+            marginStart = (16 * resources.displayMetrics.density).toInt()
+        }
+        setBackgroundColor(ContextCompat.getColor(context, R.color.umk_line))
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
     /**
-     * Cliente (hasta 2 líneas, sin cortar el nombre) y n.º de solicitud arriba; en medio
-     * límite actual → límite solicitado; abajo fecha/hora y cuánto sube el límite.
-     * La justificación (motivo) puede ser larga: se ve al abrir la solicitud, no en la lista.
+     * Lo importante primero: cliente y estado arriba; luego el límite pedido (monto) a la derecha
+     * con código · n.º · hora a la izquierda; abajo el límite actual y cuánto sube.
+     * La justificación (motivo) se ve al abrir la solicitud, no en la lista.
      */
-    private fun bindSolicitud(holder: TarjetaEstado, item: SolicitudItem) {
+    private fun bindSolicitud(fila: View, item: SolicitudItem) {
+        val ctx = fila.context
         val nuevo = monto(item.monto)
         val actual = monto(item.limiteActual)
+        val cliente = item.cliente.ifEmpty { "Cliente sin nombre" }
+        val hora = horaDe(item.fecha)
 
-        val chip = when (estadoDe(item.estado)) {
-            Estado.APROBADA -> TarjetaEstado.chip("Aprobada", TarjetaEstado.ACTIVO)
-            Estado.RECHAZADA -> TarjetaEstado.chip("Rechazada", TarjetaEstado.CANCELADO)
-            Estado.PENDIENTE -> TarjetaEstado.chip("Pendiente", TarjetaEstado.PENDIENTE)
+        fila.findViewById<TextView>(R.id.tvSolicitudCliente).text = cliente
+
+        val (estadoTexto, fondo, color) = when (estadoDe(item.estado)) {
+            Estado.APROBADA -> Triple("Aprobada", R.color.status_active_bg, R.color.status_active_text)
+            Estado.RECHAZADA -> Triple("Rechazada", R.color.status_cancel_bg, R.color.status_cancel_text)
+            Estado.PENDIENTE -> Triple("Pendiente", R.color.status_pending_bg, R.color.status_pending_text)
         }
-        val fecha = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
-        val pie = listOfNotNull(fecha.takeIf { it.isNotBlank() }, horaDe(item.fecha)).joinToString(" · ")
+        fila.findViewById<TextView>(R.id.tvSolicitudEstado).apply {
+            text = estadoTexto
+            backgroundTintList = ContextCompat.getColorStateList(ctx, fondo)
+            setTextColor(ContextCompat.getColor(ctx, color))
+        }
 
-        // Lo que sube el límite; si no hay límite actual, se muestra el monto solicitado
+        fila.findViewById<TextView>(R.id.tvSolicitudDetalle).text = listOfNotNull(
+            item.codCliente.takeIf { it.isNotBlank() }?.let { "Cód. $it" },
+            item.id.takeIf { it.isNotBlank() }?.let { "#$it" },
+            hora
+        ).joinToString(" · ")
+
+        val montoTexto = "C$ ${fmt.format(nuevo)}"
+        fila.findViewById<TextView>(R.id.tvSolicitudMonto).text = montoTexto
+
+        // Fila del límite actual → cuánto sube (solo si hay límite actual que comparar)
         val exceso = nuevo - actual
-        val (montoTexto, colorMonto) = if (actual > 0 && exceso > 0)
-            "+C$ ${fmt.format(exceso)}" to R.color.umk_success
-        else "C$ ${fmt.format(nuevo)}" to R.color.umk_ink
-
-        holder.llenar(
-            iconoRes = R.drawable.ic_arrow_up,
-            titulo = item.cliente.ifEmpty { "Cliente" },
-            subtitulo = listOfNotNull(
-                item.id.takeIf { it.isNotBlank() }?.let { "#$it" },
-                item.codCliente.takeIf { it.isNotBlank() }?.let { "Cód. $it" }
-            ).joinToString(" · "),
-            lineasTitulo = 2,
-            chip = chip,
-            pie = pie,
-            monto = montoTexto,
-            colorMonto = colorMonto,
-            conReloj = pie.isNotBlank(),
-            flujo = TarjetaEstado.Flujo(
-                origenEtiqueta = "Límite",
-                origen = "C$ ${fmt.format(actual)}",
-                destinoEtiqueta = "Nuevo",
-                destino = "C$ ${fmt.format(nuevo)}"
-            )
-        )
-        holder.card.setOnClickListener { onClick(item) }
-    }
-
-    override fun getItemCount() = filas.size
-
-    // ── Agrupación ───────────────────────────────────────────────────────────
-
-    private fun agrupar(items: List<SolicitudItem>): List<Fila> {
-        val salida = mutableListOf<Fila>()
-        for ((dia, grupo) in FechasRango.agruparPorDia(items) { it.fecha }) {
-            salida += Fila.Dia(FechasRango.tituloDia(dia), grupo.size, grupo.sumOf { monto(it.monto) })
-            grupo.forEach { salida += Fila.Solicitud(it) }
+        val conLimite = actual > 0
+        fila.findViewById<View>(R.id.lytSolicitudLimite).visibility = if (conLimite) View.VISIBLE else View.GONE
+        fila.findViewById<TextView>(R.id.tvSolicitudLimiteActual).text = "Límite actual C$ ${fmt.format(actual)}"
+        fila.findViewById<TextView>(R.id.tvSolicitudAumento).apply {
+            visibility = if (exceso > 0) View.VISIBLE else View.GONE
+            text = "+C$ ${fmt.format(exceso)}"
         }
-        return salida
+
+        val fecha = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
+        fila.contentDescription = buildList {
+            add(cliente)
+            add(estadoTexto)
+            add("pide límite de $montoTexto")
+            if (conLimite) add("límite actual C$ ${fmt.format(actual)}")
+            if (conLimite && exceso > 0) add("aumento de C$ ${fmt.format(exceso)}")
+            listOfNotNull(fecha.takeIf { it.isNotBlank() }, hora).joinToString(" ")
+                .takeIf { it.isNotBlank() }?.let { add("fecha $it") }
+            item.id.takeIf { it.isNotBlank() }?.let { add("solicitud número $it") }
+        }.joinToString(", ")
+        fila.setOnClickListener { onClick(item) }
     }
+
+    override fun getItemCount() = dias.size
 
     enum class Estado { APROBADA, PENDIENTE, RECHAZADA }
 
     companion object {
-        private const val TIPO_DIA = 0
-        private const val TIPO_SOLICITUD = 1
-
         private val HORA = Regex("""\s(\d{1,2}):(\d{2})""")
+        private val ES = Locale("es")
 
         /** Misma clasificación en la lista y en la línea de resumen de la Activity. */
         fun estadoDe(raw: String): Estado = when {
@@ -140,5 +145,9 @@ class SolicitudesAdapter(
         /** "HH:mm" de un texto "yyyy-MM-dd HH:mm:ss"; null si no trae hora. */
         fun horaDe(raw: String): String? =
             HORA.find(raw.trim())?.let { "${it.groupValues[1].padStart(2, '0')}:${it.groupValues[2]}" }
+
+        /** "LUN 22 NOV" → "Lun 22 nov", "ÚLTIMOS 7 DÍAS" → "Últimos 7 días" (sin mayúsculas sostenidas). */
+        fun enOracion(texto: String): String =
+            texto.lowercase(ES).replaceFirstChar { it.titlecase(ES) }
     }
 }
