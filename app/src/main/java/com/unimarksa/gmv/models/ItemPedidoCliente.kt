@@ -27,7 +27,11 @@ data class PedidoServidor(
     val codCliente: String,
     val cliente: String,
     val comentario: String,
-    val lineas: List<LineaPedido>
+    val lineas: List<LineaPedido>,
+    /** "dd/MM/yyyy HH:mm" tal como lo da get_detalle_pedido. */
+    val fecha: String = "",
+    val total: Double = 0.0,
+    val direccion: String = ""
 )
 
 data class LineaPedido(

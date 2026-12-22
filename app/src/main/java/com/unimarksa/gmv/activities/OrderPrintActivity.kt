@@ -52,22 +52,16 @@ class OrderPrintActivity : AppCompatActivity() {
 
         binding.btnBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
-        val orderId = intent.getLongExtra("orderId", -1L)
-        if (orderId != -1L) {
-            cargarDatos(orderId)
-        } else {
-            finish()
-        }
-    }
-
-    private fun cargarDatos(orderId: Long) {
-        scope.launch {
-            val order = db.orderDao().getOrderById(orderId)
-            val items = if (order != null) db.orderDao().getItemsByOrderId(orderId) else emptyList()
-            withContext(Dispatchers.Main) {
-                if (order != null) {
-                    mostrarVista(order, items)
-                }
+        // Mismo origen que el detalle: servidor con código; sin señal o sin código, la copia del teléfono
+        val codigo = intent.getStringExtra(OrderDetailActivity.EXTRA_CODIGO)
+        val orderId = intent.getLongExtra(OrderDetailActivity.EXTRA_ORDER_ID, -1L)
+        if (codigo.isNullOrBlank() && orderId == -1L) { finish(); return }
+        com.unimarksa.gmv.tools.PedidoCargador.cargar(this, codigo, orderId) { order, items ->
+            if (isFinishing || isDestroyed) return@cargar
+            if (order != null && items.isNotEmpty()) mostrarVista(order, items)
+            else {
+                android.widget.Toast.makeText(this, "No se pudo cargar el pedido", android.widget.Toast.LENGTH_SHORT).show()
+                finish()
             }
         }
     }

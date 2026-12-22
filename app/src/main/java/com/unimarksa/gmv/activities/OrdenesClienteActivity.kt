@@ -35,6 +35,11 @@ import java.util.Locale
 
 class OrdenesClienteActivity : AppCompatActivity() {
 
+    companion object {
+        /** Copia del teléfono que nunca llegó al servidor. */
+        private const val ESTADO_SIN_ENVIAR = "Sin enviar"
+    }
+
     private var todasLasOrdenes = mutableListOf<ItemPedidoCliente>()
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
     private val dateFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -173,7 +178,7 @@ class OrdenesClienteActivity : AppCompatActivity() {
             val localOrdenes = db.orderDao().getAllOrders().map { orderEntityToItem(it) }
             ApiService.fetchOrdenes(
                 onResult = { items -> aplicarCarga(id, localOrdenes, items) },
-                onError = { aplicarCarga(id, localOrdenes, emptyList()) }
+                onError = { aplicarCarga(id, localOrdenes, null) }
             )
         }
     }
@@ -190,35 +195,30 @@ class OrdenesClienteActivity : AppCompatActivity() {
             ApiService.fetchOrdenesCliente(
                 codCliente = codCliente,
                 onResult = { items -> aplicarCarga(id, localOrdenes, items) },
-                onError = { aplicarCarga(id, localOrdenes, emptyList()) }
+                onError = { aplicarCarga(id, localOrdenes, null) }
             )
         }
     }
 
     /**
-     * Une las copias locales con las del servidor por código de pedido: el estado lo manda el
-     * servidor (es lo que SAC ve), la fila local conserva su id para ver el detalle/eliminar.
+     * Sin mezclar fuentes:
+     * - Con señal ([remotas] != null): los pedidos del servidor tal cual, más las copias del
+     *   teléfono que nunca llegaron ("Sin enviar") para que no se pierdan de vista.
+     * - Sin señal: las copias del teléfono, con aviso.
      * Callbacks de Retrofit llegan en el hilo principal.
      */
-    private fun aplicarCarga(id: Int, locales: List<ItemPedidoCliente>, remotas: List<ItemPedidoCliente>) {
+    private fun aplicarCarga(id: Int, locales: List<ItemPedidoCliente>, remotas: List<ItemPedidoCliente>?) {
         if (id != cargaActual || isFinishing || isDestroyed) return
         cargado = true
-        val remotasPorCodigo = remotas.associateBy { it.numero }
-        val unidas = locales.map { local ->
-            val remota = remotasPorCodigo[local.numero] ?: return@map local
-            local.copy(
-                estado = remota.estado,
-                statusServidor = remota.statusServidor,
-                editado = remota.editado,
-                monto = remota.monto,
-                articulos = remota.articulos,
-                codCliente = remota.codCliente.ifEmpty { local.codCliente }
-            )
-        }
-        val codigosLocales = locales.map { it.numero }.toSet()
         todasLasOrdenes.clear()
-        todasLasOrdenes.addAll(unidas)
-        todasLasOrdenes.addAll(remotas.filter { it.numero !in codigosLocales })
+        if (remotas != null) {
+            val codigosServidor = remotas.map { it.numero }.toSet()
+            todasLasOrdenes.addAll(remotas)
+            todasLasOrdenes.addAll(locales.filter { it.estado == ESTADO_SIN_ENVIAR && it.numero !in codigosServidor })
+        } else {
+            todasLasOrdenes.addAll(locales)
+            Snackbar.make(findViewById(R.id.swipeRefresh), "Sin conexión: se muestran las copias del teléfono", Snackbar.LENGTH_LONG).show()
+        }
         findViewById<View>(R.id.lyt_loading).visibility = View.GONE
         actualizarBotonEliminarTodo()
         filtrar()
@@ -249,11 +249,13 @@ class OrdenesClienteActivity : AppCompatActivity() {
         rv.adapter = OrdenesAdapter(
             items = items,
             onItemClick = { orden ->
-                if (orden.id != -1L) {
-                    startActivity(Intent(this, OrderDetailActivity::class.java)
-                        .putExtra("orderId", orden.id))
-                    overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
-                }
+                // Pedido del servidor: se consulta por código. Copia del teléfono: por su id
+                // (si ya se envió, también por código, para ver lo que tiene SAC).
+                val codigo = orden.numero.takeIf { orden.estado != ESTADO_SIN_ENVIAR && it.isNotBlank() }
+                startActivity(Intent(this, OrderDetailActivity::class.java)
+                    .putExtra(OrderDetailActivity.EXTRA_CODIGO, codigo)
+                    .putExtra(OrderDetailActivity.EXTRA_ORDER_ID, orden.id))
+                overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
             },
             onDeleteClick = { orden -> eliminarOrden(orden) },
             onEditClick = { orden -> editarPedido(orden) }
@@ -321,7 +323,7 @@ class OrdenesClienteActivity : AppCompatActivity() {
         // Sin dato del servidor solo se sabe si llegó o no ("Pendiente" queda para lo que SAC no ha tomado)
         val estadoDisplay = when {
             order.estado == "enviado" -> "Enviado"
-            order.estado == "pendiente" -> "Sin enviar"
+            order.estado == "pendiente" -> ESTADO_SIN_ENVIAR
             else -> order.estado
         }
         return ItemPedidoCliente(

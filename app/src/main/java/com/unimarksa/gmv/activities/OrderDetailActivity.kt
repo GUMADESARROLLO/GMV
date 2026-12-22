@@ -1,38 +1,34 @@
 package com.unimarksa.gmv.activities
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import com.unimarksa.gmv.R
-import com.unimarksa.gmv.tools.BarrasSistema
-import com.unimarksa.gmv.data.local.AppDatabase
 import com.unimarksa.gmv.data.local.OrderEntity
+import com.unimarksa.gmv.data.local.OrderItemEntity
 import com.unimarksa.gmv.databinding.ActivityOrderDetailBinding
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.unimarksa.gmv.tools.BarrasSistema
+import com.unimarksa.gmv.tools.PedidoCargador
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
+/** Productos y total de un pedido, con opción de imprimir el comprobante. */
 class OrderDetailActivity : AppCompatActivity() {
+
+    companion object {
+        /** Código del pedido en el servidor (null = pedido que solo está en el teléfono). */
+        const val EXTRA_CODIGO = "codigo"
+        /** Id de la copia en el teléfono (-1 = no hay). */
+        const val EXTRA_ORDER_ID = "orderId"
+    }
 
     private lateinit var binding: ActivityOrderDetailBinding
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
-    private val scope = CoroutineScope(Dispatchers.IO)
-    private lateinit var db: AppDatabase
-    private var currentOrderId: Long = -1L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -42,57 +38,32 @@ class OrderDetailActivity : AppCompatActivity() {
 
         BarrasSistema.aplicar(this, R.color.umk_paper)
 
-        db = AppDatabase.getInstance(this)
-
         binding.btnBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        // Solo productos y total: los datos del pedido y la nota no se muestran
+        binding.cardOrderInfo.visibility = View.GONE
+        binding.cardObservaciones.visibility = View.GONE
+        binding.btnPrint.visibility = View.GONE
 
+        val codigo = intent.getStringExtra(EXTRA_CODIGO)
+        val orderId = intent.getLongExtra(EXTRA_ORDER_ID, -1L)
+        PedidoCargador.cargar(this, codigo, orderId) { order, items ->
+            if (isFinishing || isDestroyed) return@cargar
+            if (order == null || items.isEmpty()) mostrarVacio() else mostrarProductos(order, items)
+        }
+
+        // Imprime lo mismo que se ve aquí (servidor o, sin señal, la copia del teléfono)
         binding.btnPrint.setOnClickListener {
-            if (currentOrderId != -1L) {
-                startActivity(Intent(this, OrderPrintActivity::class.java)
-                    .putExtra("orderId", currentOrderId))
-            }
-        }
-
-        val orderId = intent.getLongExtra("orderId", -1L)
-        currentOrderId = orderId
-        if (orderId != -1L) {
-            cargarDetalle(orderId)
-        } else {
-            mostrarVacio()
+            startActivity(Intent(this, OrderPrintActivity::class.java)
+                .putExtra(EXTRA_CODIGO, codigo)
+                .putExtra(EXTRA_ORDER_ID, orderId))
         }
     }
 
-    private fun cargarDetalle(orderId: Long) {
-        scope.launch {
-            val order = db.orderDao().getOrderById(orderId)
-            val items = if (order != null) db.orderDao().getItemsByOrderId(orderId) else emptyList()
-            withContext(Dispatchers.Main) {
-                if (order != null) {
-                    mostrarOrder(order, items)
-                } else {
-                    mostrarVacio()
-                }
-            }
-        }
-    }
-
-    private fun mostrarOrder(order: OrderEntity, items: List<com.unimarksa.gmv.data.local.OrderItemEntity>) {
+    private fun mostrarProductos(order: OrderEntity, items: List<OrderItemEntity>) {
         binding.lytLoading.visibility = View.GONE
-        binding.cardOrderInfo.visibility = View.VISIBLE
         binding.cardItems.visibility = View.VISIBLE
         binding.cardTotal.visibility = View.VISIBLE
-
-        if (order.observaciones.isNotBlank()) {
-            binding.cardObservaciones.visibility = View.VISIBLE
-            binding.tvObservaciones.text = order.observaciones
-        } else {
-            binding.cardObservaciones.visibility = View.GONE
-        }
-
-        val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-        binding.tvOrderCode.text = order.codigo.ifEmpty { "LOC-${order.id}" }
-        binding.tvClientName.text = "${order.clienteCodigo} - ${order.clienteNombre}"
-        binding.tvOrderDate.text = dateFmt.format(Date(order.fechaCreacion))
+        binding.btnPrint.visibility = View.VISIBLE
 
         binding.tvItemsTitle.text = "ARTÍCULOS (${items.size})"
         binding.lytItems.removeAllViews()
@@ -105,15 +76,14 @@ class OrderDetailActivity : AppCompatActivity() {
             row.findViewById<TextView>(R.id.tv_item_qty).text = "x${item.cantidad}"
             row.findViewById<TextView>(R.id.tv_item_price).text = "C$ ${fmt.format(item.precio)}"
             row.findViewById<TextView>(R.id.tv_item_subtotal).text = "C$ ${fmt.format(item.lineaSubtotal)}"
+            val tvBonif = row.findViewById<TextView>(R.id.tv_item_bonificado)
             if (!item.bonificado.isNullOrBlank()) {
-                row.findViewById<TextView>(R.id.tv_item_bonificado).text = "| ${item.bonificado}".also {
-                    row.findViewById<TextView>(R.id.tv_item_bonificado).visibility = View.VISIBLE
-                }
+                tvBonif.text = "| ${item.bonificado}"
+                tvBonif.visibility = View.VISIBLE
             } else {
-                row.findViewById<TextView>(R.id.tv_item_bonificado).visibility = View.GONE
+                tvBonif.visibility = View.GONE
             }
-            val imgCard = row.findViewById<View>(R.id.tv_item_image).parent as? View
-            imgCard?.visibility = View.GONE
+            (row.findViewById<View>(R.id.tv_item_image).parent as? View)?.visibility = View.GONE
             binding.lytItems.addView(row)
         }
 

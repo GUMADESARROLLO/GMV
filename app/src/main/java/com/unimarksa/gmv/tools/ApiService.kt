@@ -603,7 +603,11 @@ object ApiService {
             codCliente = o.optString("PEDIDO_CLIENTE").trim(),
             cliente = o.optString("PEDIDO_NOMBRE"),
             comentario = o.optString("PEDIDO_COMMENT"),
-            lineas = lineas.filter { it.cantidad > 0 && it.articulo.isNotBlank() }
+            lineas = lineas.filter { it.cantidad > 0 && it.articulo.isNotBlank() },
+            fecha = o.optString("PEDIDO_FECHA"),
+            direccion = o.optString("PEDIDO_DIR"),
+            // "1,234.56 NIO" / "1234.56"
+            total = o.optString("PEDIDO_TOTAL").replace(",", "").replace(Regex("[^0-9.]"), "").toDoubleOrNull() ?: 0.0
         )
     }
 
