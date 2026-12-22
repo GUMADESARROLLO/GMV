@@ -14,8 +14,9 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /**
- * Facturación agrupada por día: un encabezado por fecha (Hoy / Ayer / LUN 22 NOV) con la
- * cantidad de facturas y el Σ del día, seguido de sus facturas. Días más recientes primero.
+ * Facturación agrupada por día: un encabezado de sección por fecha (Hoy / Ayer / Lun 22 nov) con
+ * la cantidad de facturas y el total del día, seguido de sus facturas en una lista agrupada
+ * (una sola tarjeta por día, filas separadas por línea). Días más recientes primero.
  */
 class ReporteFacturaAdapter(
     items: List<ItemReporteFactura>,
@@ -24,7 +25,7 @@ class ReporteFacturaAdapter(
 
     private sealed class Fila {
         data class Dia(val titulo: String, val cantidad: Int, val total: Double) : Fila()
-        data class Factura(val item: ItemReporteFactura) : Fila()
+        data class Factura(val item: ItemReporteFactura, val primera: Boolean, val ultima: Boolean) : Fila()
     }
 
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
@@ -32,15 +33,12 @@ class ReporteFacturaAdapter(
 
     class FacturaVH(view: View) : RecyclerView.ViewHolder(view) {
         val cardFactura: View = view.findViewById(R.id.cardFactura)
-        val tvFechaFactura: TextView = view.findViewById(R.id.tvFechaFactura)
-        val divFactura: View = view.findViewById(R.id.divFactura)
-        val lytFacturaPie: View = view.findViewById(R.id.lytFacturaPie)
+        val divFila: View = view.findViewById(R.id.divFila)
         val tvClientName: TextView = view.findViewById(R.id.tvClientName)
         val tvFacturaNumero: TextView = view.findViewById(R.id.tvFacturaNumero)
         val tvFacturaTotal: TextView = view.findViewById(R.id.tvFacturaTotal)
         val tvEstado: TextView = view.findViewById(R.id.tvEstado)
         val tvVencimiento: TextView = view.findViewById(R.id.tvVencimiento)
-        val ivVencimiento: View = view.findViewById(R.id.ivVencimiento)
     }
 
     class DiaVH(view: View) : RecyclerView.ViewHolder(view) {
@@ -53,7 +51,7 @@ class ReporteFacturaAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_reporte_dia, parent, false))
+        return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_reporte_factura_dia, parent, false))
         else FacturaVH(inflater.inflate(R.layout.item_reporte_factura, parent, false))
     }
 
@@ -63,61 +61,68 @@ class ReporteFacturaAdapter(
                 holder as DiaVH
                 holder.titulo.text = fila.titulo
                 holder.conteo.text = "${fila.cantidad} factura${if (fila.cantidad == 1) "" else "s"}"
-                holder.total.text = "Σ C$ ${fmt.format(fila.total)}"
+                holder.total.text = "C$ ${fmt.format(fila.total)}"
                 holder.itemView.contentDescription =
                     "${fila.titulo}, ${holder.conteo.text}, total C$ ${fmt.format(fila.total)}"
             }
-            is Fila.Factura -> bindFactura(holder as FacturaVH, fila.item)
+            is Fila.Factura -> bindFactura(holder as FacturaVH, fila)
         }
     }
 
-    private fun bindFactura(holder: FacturaVH, item: ItemReporteFactura) {
+    private fun bindFactura(holder: FacturaVH, fila: Fila.Factura) {
         val ctx = holder.itemView.context
+        val item = fila.item
         val total = monto(item.total)
 
-        holder.tvClientName.text = item.cliente.ifEmpty { "Cliente" }
-        holder.tvFacturaNumero.text = "Fact. ${item.numero.ifEmpty { "—" }}"
+        // Posición dentro del grupo del día: esquinas arriba/abajo y divisor entre filas
+        holder.cardFactura.setBackgroundResource(
+            when {
+                fila.primera && fila.ultima -> R.drawable.bg_tarjeta_perfil
+                fila.primera -> R.drawable.bg_grupo_fila_arriba
+                fila.ultima -> R.drawable.bg_grupo_fila_abajo
+                else -> R.drawable.bg_grupo_fila_medio
+            }
+        )
+        holder.divFila.visibility = if (fila.primera) View.GONE else View.VISIBLE
+
+        holder.tvClientName.text = item.cliente.ifEmpty { "Cliente sin nombre" }
+        holder.tvFacturaNumero.text = "Factura ${item.numero.ifEmpty { "—" }}"
         holder.tvFacturaTotal.text = "C$ ${fmt.format(total)}"
-        // La fecha ya está en el encabezado del día: aquí solo el vencimiento
-        // Fecha de la factura bajo el monto; abajo solo el vencimiento (si viene)
-        val fechaFactura = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
-        holder.tvFechaFactura.text = fechaFactura
-        holder.tvFechaFactura.visibility = if (fechaFactura.isNotBlank()) View.VISIBLE else View.GONE
+
+        // La fecha de emisión ya está en el encabezado del día: aquí solo el vencimiento (si viene)
         val hayVence = item.vencimiento.isNotBlank()
-        holder.tvVencimiento.text = if (hayVence) "Vence ${item.vencimiento}" else ""
+        var textoVence = ""
         holder.tvVencimiento.visibility = if (hayVence) View.VISIBLE else View.GONE
-        holder.ivVencimiento.visibility = if (hayVence) View.VISIBLE else View.GONE
         if (hayVence) {
-            val dias = FechasRango.diaDe(item.vencimiento)?.let { FechasRango.diasDesdeHoy(it) }
+            val dia = FechasRango.diaDe(item.vencimiento)
+            val fechaVence = dia?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.vencimiento.trim()
+            val dias = dia?.let { FechasRango.diasDesdeHoy(it) }
             val colorVence = when {
                 dias == null -> R.color.umk_ink_muted
                 dias < 0 -> R.color.umk_danger
                 dias <= 7 -> R.color.status_pending_text
                 else -> R.color.umk_ink_muted
             }
-            holder.tvVencimiento.text = if (dias != null && dias < 0) "Vencida ${item.vencimiento}" else "Vence ${item.vencimiento}"
+            textoVence = if (dias != null && dias < 0) "Vencida $fechaVence" else "Vence $fechaVence"
+            holder.tvVencimiento.text = " · $textoVence"
             holder.tvVencimiento.setTextColor(ContextCompat.getColor(ctx, colorVence))
-            holder.ivVencimiento.backgroundTintList = null
-            (holder.ivVencimiento as? android.widget.ImageView)?.imageTintList =
-                ContextCompat.getColorStateList(ctx, colorVence)
         }
 
-        // Sin saldo del backend no hay estado que mostrar (antes decía "Emitida")
+        // Sin saldo del backend no hay estado que mostrar
         val saldo = item.saldo.replace(",", "").trim().toDoubleOrNull()
         holder.tvEstado.visibility = if (saldo == null) View.GONE else View.VISIBLE
-        val (texto, bg, fg) = when {
-            saldo == null -> Triple("", R.color.umk_royal_tint, R.color.umk_royal)
-            saldo <= 0.005 -> Triple("Pagada", R.color.status_active_bg, R.color.status_active_text)
-            else -> Triple("Saldo C$ ${fmt.format(saldo)}", R.color.status_pending_bg, R.color.status_pending_text)
+        val (texto, color) = when {
+            saldo == null -> "" to R.color.umk_ink_muted
+            saldo <= 0.005 -> "Pagada" to R.color.umk_success
+            else -> "Saldo C$ ${fmt.format(saldo)}" to R.color.status_pending_text
         }
         holder.tvEstado.text = texto
-        // Si no hay estado ni vencimiento, la fila inferior (y su divisor) sobra
-        val pieVisible = saldo != null || hayVence
-        holder.divFactura.visibility = if (pieVisible) View.VISIBLE else View.GONE
-        holder.lytFacturaPie.visibility = if (pieVisible) View.VISIBLE else View.GONE
-        holder.tvEstado.backgroundTintList = ContextCompat.getColorStateList(ctx, bg)
-        holder.tvEstado.setTextColor(ContextCompat.getColor(ctx, fg))
+        holder.tvEstado.setTextColor(ContextCompat.getColor(ctx, color))
 
+        holder.cardFactura.contentDescription = listOf(
+            holder.tvClientName.text, holder.tvFacturaNumero.text, "total ${holder.tvFacturaTotal.text}",
+            texto, textoVence
+        ).filter { it.isNotBlank() }.joinToString(", ")
         holder.cardFactura.setOnClickListener { onClick(item) }
     }
 
@@ -127,11 +132,17 @@ class ReporteFacturaAdapter(
 
     private fun monto(raw: String) = raw.replace(",", "").trim().toDoubleOrNull() ?: 0.0
 
+    /** "LUN 22 NOV" → "Lun 22 nov": títulos en oración, no en mayúsculas. */
+    private fun oracion(texto: String): String {
+        val es = Locale("es")
+        return texto.lowercase(es).replaceFirstChar { it.titlecase(es) }
+    }
+
     private fun agrupar(items: List<ItemReporteFactura>): List<Fila> {
         val salida = mutableListOf<Fila>()
         for ((dia, grupo) in FechasRango.agruparPorDia(items) { it.fecha }) {
-            salida += Fila.Dia(FechasRango.tituloDia(dia), grupo.size, grupo.sumOf { monto(it.total) })
-            grupo.forEach { salida += Fila.Factura(it) }
+            salida += Fila.Dia(oracion(FechasRango.tituloDia(dia)), grupo.size, grupo.sumOf { monto(it.total) })
+            grupo.forEachIndexed { i, f -> salida += Fila.Factura(f, i == 0, i == grupo.lastIndex) }
         }
         return salida
     }

@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -35,6 +34,10 @@ class ReporteFacturacionActivity : AppCompatActivity() {
     /** Rango rápido activo (null = fechas elegidas a mano). */
     private var rangoActivo: Int? = null
 
+    /** Fechas del filtro en yyyy-MM-dd (lo que se envía al backend); en pantalla se muestran dd/MM/yyyy. */
+    private var desde = ""
+    private var hasta = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reporte_facturacion)
@@ -44,53 +47,60 @@ class ReporteFacturacionActivity : AppCompatActivity() {
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
 
         findViewById<View>(R.id.cardDateFrom).setOnClickListener {
-            showDatePicker(findViewById<TextView>(R.id.id_desde).text.toString()) { selectDesde(it) }
+            showDatePicker(desde) { selectDesde(it) }
         }
         findViewById<View>(R.id.cardDateTo).setOnClickListener {
-            showDatePicker(findViewById<TextView>(R.id.id_hasta).text.toString()) { selectHasta(it) }
+            showDatePicker(hasta) { selectHasta(it) }
         }
 
         FechasRango.RANGOS.forEach { (id, _) -> findViewById<View>(id).setOnClickListener { aplicarRango(id) } }
         aplicarRango(R.id.rango7)
 
-        findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).setOnRefreshListener {
-            val d = findViewById<TextView>(R.id.id_desde).text.toString()
-            val h = findViewById<TextView>(R.id.id_hasta).text.toString()
-            buscar(d, h, true)
+        findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.umk_royal)
+            setOnRefreshListener { buscar(desde, hasta, true) }
         }
+        findViewById<View>(R.id.btnReintentar).setOnClickListener { buscar(desde, hasta) }
     }
 
     /** Fija Desde/Hasta según el rango rápido y busca. */
     private fun aplicarRango(id: Int) {
-        val (desde, hasta) = FechasRango.fechasDe(id)
-        findViewById<TextView>(R.id.id_desde).text = desde
-        findViewById<TextView>(R.id.id_hasta).text = hasta
+        val (d, h) = FechasRango.fechasDe(id)
+        desde = d
+        hasta = h
+        mostrarFechas()
         marcarRango(id)
         buscar(desde, hasta)
+    }
+
+    /** Muestra las fechas legibles en las tarjetas Desde/Hasta y describe su acción para TalkBack. */
+    private fun mostrarFechas() {
+        fun legible(iso: String) = FechasRango.diaDe(iso)?.let { FechasRango.FECHA_CORTA.format(it) } ?: iso
+        findViewById<TextView>(R.id.id_desde).text = legible(desde)
+        findViewById<TextView>(R.id.id_hasta).text = legible(hasta)
+        findViewById<View>(R.id.cardDateFrom).contentDescription = "Desde ${legible(desde)}. Cambiar fecha"
+        findViewById<View>(R.id.cardDateTo).contentDescription = "Hasta ${legible(hasta)}. Cambiar fecha"
     }
 
     private fun marcarRango(id: Int?) {
         rangoActivo = id
         FechasRango.marcarRango(this, id)
-        findViewById<TextView>(R.id.tvResumenTitulo).text = FechasRango.tituloResumen(
-            id,
-            findViewById<TextView>(R.id.id_desde).text.toString(),
-            findViewById<TextView>(R.id.id_hasta).text.toString()
-        )
+        findViewById<TextView>(R.id.tvResumenTitulo).text =
+            oracion(FechasRango.tituloResumen(id, desde, hasta))
     }
 
     private fun selectDesde(date: String) {
+        desde = date
+        mostrarFechas()
         marcarRango(null)
-        findViewById<TextView>(R.id.id_desde).text = date
-        val hasta = findViewById<TextView>(R.id.id_hasta).text?.toString()?.trim()
-        if (!hasta.isNullOrEmpty()) buscar(date, hasta)
+        if (hasta.isNotEmpty()) buscar(desde, hasta)
     }
 
     private fun selectHasta(date: String) {
+        hasta = date
+        mostrarFechas()
         marcarRango(null)
-        findViewById<TextView>(R.id.id_hasta).text = date
-        val desde = findViewById<TextView>(R.id.id_desde).text?.toString()?.trim()
-        if (!desde.isNullOrEmpty()) buscar(desde, date)
+        if (desde.isNotEmpty()) buscar(desde, hasta)
     }
 
     private fun buscar(desdeSel: String, hastaSel: String, isRefresh: Boolean = false) {
@@ -98,11 +108,14 @@ class ReporteFacturacionActivity : AppCompatActivity() {
         val (desde, hasta) = if (desdeSel > hastaSel) hastaSel to desdeSel else desdeSel to hastaSel
 
         if (rangoActivo == null) {
-            findViewById<TextView>(R.id.tvResumenTitulo).text = FechasRango.rangoLegible(desde, hasta)
+            findViewById<TextView>(R.id.tvResumenTitulo).text = oracion(FechasRango.rangoLegible(desde, hasta))
         }
 
         val id = ++busquedaActual
         if (!isRefresh) {
+            // Cargando en el lugar de la lista (no tapa filtros ni rangos)
+            findViewById<View>(R.id.lyt_empty_result).visibility = View.GONE
+            findViewById<View>(R.id.recycler_view).visibility = View.GONE
             findViewById<View>(R.id.lyt_loading).visibility = View.VISIBLE
         }
 
@@ -123,23 +136,27 @@ class ReporteFacturacionActivity : AppCompatActivity() {
         )
     }
 
-    /** [error] no nulo = la búsqueda falló; se muestra en el estado vacío en vez de "Sin facturas". */
+    /** [error] no nulo = la búsqueda falló; se muestra en el estado vacío con "Reintentar". */
     private fun mostrarResultados(error: String?) {
         findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).isRefreshing = false
         findViewById<View>(R.id.lyt_loading).visibility = View.GONE
 
         val rv = findViewById<RecyclerView>(R.id.recycler_view)
         val total = facturas.sumOf { it.total.replace(",", "").trim().toDoubleOrNull() ?: 0.0 }
-        findViewById<TextView>(R.id.id_factura_total).text = "Σ C$ ${fmt.format(total)}"
+        findViewById<TextView>(R.id.id_factura_total).text = "C$ ${fmt.format(total)}"
         findViewById<TextView>(R.id.id_factura_count).text =
             "${facturas.size} factura${if (facturas.size == 1) "" else "s"}"
+        findViewById<View>(R.id.summaryBanner).contentDescription =
+            "${findViewById<TextView>(R.id.tvResumenTitulo).text}: ${facturas.size} " +
+                "factura${if (facturas.size == 1) "" else "s"}, total C$ ${fmt.format(total)}"
 
         if (facturas.isEmpty()) {
             findViewById<TextView>(R.id.tvEmptyTitulo).text =
                 if (error != null) "No se pudo cargar" else "Sin facturas"
             findViewById<TextView>(R.id.tvEmptySubtitulo).text =
-                if (error != null) "$error\nDesliza hacia abajo para reintentar"
-                else "No hay facturas en este rango de fechas"
+                if (error != null) error
+                else "No hay facturas en este rango. Prueba con otras fechas."
+            findViewById<View>(R.id.btnReintentar).visibility = if (error != null) View.VISIBLE else View.GONE
             findViewById<View>(R.id.lyt_empty_result).visibility = View.VISIBLE
             rv.visibility = View.GONE
             rv.adapter = null
@@ -154,13 +171,23 @@ class ReporteFacturacionActivity : AppCompatActivity() {
             intent.putExtra("factura", ItemFacturaPendiente(
                 numero = factura.numero,
                 saldo = factura.saldo.ifEmpty { factura.total },
-                vencimiento = factura.fecha,
+                vencimiento = factura.vencimiento,
                 saldoActual = factura.saldo.ifEmpty { factura.total }
             ))
-            intent.putExtra("readOnly", true)
+            intent.putExtra(FacturaDetailActivity.EXTRA_READ_ONLY, true)
+            intent.putExtra(FacturaDetailActivity.EXTRA_FECHA, factura.fecha)
+            intent.putExtra(FacturaDetailActivity.EXTRA_TOTAL, factura.total)
+            intent.putExtra(FacturaDetailActivity.EXTRA_CLIENTE, factura.cliente)
+            intent.putExtra(FacturaDetailActivity.EXTRA_SALDO_DESCONOCIDO, factura.saldo.isBlank())
             startActivity(intent)
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
         }
+    }
+
+    /** "ÚLTIMOS 7 DÍAS" → "Últimos 7 días": títulos en oración, no en mayúsculas. */
+    private fun oracion(texto: String): String {
+        val es = Locale("es")
+        return texto.lowercase(es).replaceFirstChar { it.titlecase(es) }
     }
 
     /** Abre el calendario en la fecha ya seleccionada (antes siempre abría en hoy). */

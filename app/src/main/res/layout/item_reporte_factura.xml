@@ -1,31 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fila de factura: tarjeta blanca con borde línea (mismo estilo que item_tarjeta_estado) -->
+<!-- Fila de factura dentro de la lista agrupada del día (el fondo arriba/medio/abajo lo pone
+     el adapter). Izquierda: cliente y número · vencimiento. Derecha: total y estado de cobro.
+     Color con significado: ámbar = saldo pendiente, verde = pagada, rojo = vencida. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardFactura"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="10dp"
-    android:background="@drawable/bg_tarjeta_perfil"
+    android:background="@drawable/bg_grupo_fila_medio"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    android:orientation="vertical"
-    android:paddingHorizontal="14dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
+    android:orientation="vertical">
+
+    <!-- Divisor con la fila anterior (oculto en la primera fila del grupo) -->
+    <View
+        android:id="@+id/divFila"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="16dp"
+        android:background="@color/umk_line"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
-
+        android:minHeight="64dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="12dp">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
+            android:layout_marginEnd="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -35,22 +46,41 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="CLIENTE"
+                android:text="Cliente"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="600"
                 android:textSize="15sp" />
 
-            <TextView
-                android:id="@+id/tvFacturaNumero"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1"
-                android:text="Factura 0000"
-                android:textColor="@color/umk_ink_muted"
-                android:textSize="13sp" />
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvFacturaNumero"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="Factura 0000"
+                    android:textColor="@color/umk_ink_muted"
+                    android:textSize="13sp" />
+
+                <!-- "· Vence dd/MM/yyyy" (ámbar si vence en 7 días, rojo si ya venció) -->
+                <TextView
+                    android:id="@+id/tvVencimiento"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text=""
+                    android:textColor="@color/umk_ink_muted"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
@@ -64,75 +94,32 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
+                android:maxLines="1"
                 android:text="C$ 0.00"
-                android:textColor="@color/umk_success"
-                android:textFontWeight="800"
-                android:textSize="16sp" />
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="700"
+                android:textSize="15sp" />
 
+            <!-- Estado de cobro: "Pagada" / "Saldo C$ …" (color desde el adapter) -->
             <TextView
-                android:id="@+id/tvFechaFactura"
+                android:id="@+id/tvEstado"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:fontFeatureSettings="tnum"
-                android:text="00/00/0000"
-                android:textColor="@color/umk_ink_soft"
+                android:maxLines="1"
+                android:text="Pagada"
+                android:textColor="@color/umk_success"
                 android:textFontWeight="600"
                 android:textSize="13sp" />
         </LinearLayout>
-    </LinearLayout>
-
-    <View
-        android:id="@+id/divFactura"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:background="@color/umk_line" />
-
-    <LinearLayout
-        android:id="@+id/lytFacturaPie"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <!-- Estado de cobro (color por backgroundTintList en el adapter) -->
-        <TextView
-            android:id="@+id/tvEstado"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_chip_pill"
-            android:backgroundTint="@color/umk_royal_tint"
-            android:fontFeatureSettings="tnum"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="Pagada"
-            android:textColor="@color/umk_royal"
-            android:textFontWeight="700"
-            android:textSize="12sp" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
 
         <ImageView
-            android:id="@+id/ivVencimiento"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="6dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_schedule"
-            app:tint="@color/umk_ink_muted" />
-
-        <TextView
-            android:id="@+id/tvVencimiento"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:fontFeatureSettings="tnum"
-            android:text=""
-            android:textColor="@color/umk_ink_muted"
-            android:textSize="12sp" />
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/umk_silver" />
     </LinearLayout>
 </LinearLayout>

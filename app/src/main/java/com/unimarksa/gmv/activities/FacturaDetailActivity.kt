@@ -19,6 +19,7 @@ import com.unimarksa.gmv.databinding.ActivityFacturaDetailBinding
 import com.unimarksa.gmv.models.ItemFacturaPendiente
 import com.unimarksa.gmv.models.ItemPagoFactura
 import com.unimarksa.gmv.tools.ApiService
+import com.unimarksa.gmv.tools.FechasRango
 import com.unimarksa.gmv.tools.PagoManager
 import com.unimarksa.gmv.tools.PagoFacturaDialog
 
@@ -30,6 +31,12 @@ class FacturaDetailActivity : AppCompatActivity() {
         const val EXTRA_DESC_CANCELACION = "descCancelacion"
         /** Cliente de la factura: el pago queda en el recibo de ese cliente. */
         const val EXTRA_COD_CLIENTE = "codCliente"
+        /** Solo informativos (los manda Facturación): fecha de emisión, total y nombre del cliente. */
+        const val EXTRA_FECHA = "fechaFactura"
+        const val EXTRA_TOTAL = "totalFactura"
+        const val EXTRA_CLIENTE = "nombreCliente"
+        /** true si el reporte no trajo saldo (el saldo recibido es en realidad el total): no se muestra. */
+        const val EXTRA_SALDO_DESCONOCIDO = "saldoDesconocido"
     }
 
     private lateinit var binding: ActivityFacturaDetailBinding
@@ -53,19 +60,23 @@ class FacturaDetailActivity : AppCompatActivity() {
 
         BarrasSistema.aplicar(this, R.color.umk_mist)
 
-
         binding.btnObservaciones.setOnClickListener { mostrarObservaciones() }
 
         binding.btnBack.setOnClickListener {
             onBackPressedDispatcher.onBackPressed()
         }
 
+        binding.btnReintentarArticulos.setOnClickListener { factura?.let { loadDetalle(it.numero) } }
+
         factura = intent.getSerializableExtra("factura") as? ItemFacturaPendiente
         factura?.let { bindHeader(it) }
 
         isReadOnly = intent.getBooleanExtra(EXTRA_READ_ONLY, false)
         if (isReadOnly) {
-            binding.lytBottomActions.visibility = View.GONE
+            // Solo lectura: sin Registrar pago, pero el saldo sigue a la vista (si se conoce)
+            binding.btnRegistrarPago.visibility = View.GONE
+            val sinSaldo = intent.getBooleanExtra(EXTRA_SALDO_DESCONOCIDO, false)
+            binding.lytBottomActions.visibility = if (sinSaldo) View.GONE else View.VISIBLE
         } else {
             binding.btnRegistrarPago.setOnClickListener {
                 confirmarYRegistrarPago()
@@ -73,43 +84,105 @@ class FacturaDetailActivity : AppCompatActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-    }
-
     private fun bindHeader(f: ItemFacturaPendiente) {
-        fun fmt(raw: String): String {
-            val v = raw.replace(",", "").trim().toDoubleOrNull() ?: 0.0
-            return "C$ ${"%,.2f".format(v)}"
+        fun monto(raw: String) = raw.replace(",", "").trim().toDoubleOrNull() ?: 0.0
+        fun fmt(v: Double) = "C$ ${"%,.2f".format(v)}"
+        fun fecha(raw: String) = FechasRango.diaDe(raw)?.let { FechasRango.FECHA_CORTA.format(it) } ?: raw.trim()
+        fun color(res: Int) = ContextCompat.getColor(this, res)
+
+        binding.tvToolbarTitle.text = "Factura ${f.numero}"
+
+        val cliente = intent.getStringExtra(EXTRA_CLIENTE).orEmpty().trim()
+        binding.tvDetailCliente.text = cliente
+        binding.tvDetailCliente.visibility = if (cliente.isNotEmpty()) View.VISIBLE else View.GONE
+
+        // Saldo: rojo solo si está vencida con saldo; verde si ya está pagada
+        val saldo = monto(f.saldo)
+        val diasVence = FechasRango.diaDe(f.vencimiento)?.let { FechasRango.diasDesdeHoy(it) }
+        val pagada = saldo <= 0.005
+        val vencida = !pagada && diasVence != null && diasVence < 0
+        binding.tvFacturaSaldoBottom.text = fmt(saldo)
+        binding.tvFacturaSaldoBottom.setTextColor(color(when {
+            pagada -> R.color.umk_success
+            vencida -> R.color.umk_danger
+            else -> R.color.umk_ink
+        }))
+        binding.tvSaldoLabel.text = if (pagada) "Saldo · pagada" else getString(R.string.factura_detail_saldo)
+        binding.rowSaldo.contentDescription =
+            "Saldo ${fmt(saldo)}${if (pagada) ", pagada" else if (vencida) ", vencida" else ""}"
+
+        // Resumen agrupado: solo filas con dato
+        val emitida = intent.getStringExtra(EXTRA_FECHA).orEmpty()
+        binding.tvEmitida.text = fecha(emitida)
+        binding.rowEmitida.visibility = if (emitida.isNotBlank()) View.VISIBLE else View.GONE
+
+        val hayVence = f.vencimiento.isNotBlank()
+        binding.rowVence.visibility = if (hayVence) View.VISIBLE else View.GONE
+        if (hayVence) {
+            binding.tvDetailVencimiento.text = fecha(f.vencimiento)
+            binding.tvDetailVencimientoLabel.text = if (diasVence != null && diasVence < 0) "Venció" else "Vence"
+            val (sub, subColor) = when {
+                pagada || diasVence == null -> null to R.color.umk_ink_muted
+                diasVence < 0 -> "Hace ${-diasVence} día${if (diasVence == -1) "" else "s"}" to R.color.umk_danger
+                diasVence == 0 -> "Hoy" to R.color.status_pending_text
+                diasVence <= 7 -> "En $diasVence día${if (diasVence == 1) "" else "s"}" to R.color.status_pending_text
+                else -> null to R.color.umk_ink_muted
+            }
+            binding.tvDetailVencimientoSub.text = sub.orEmpty()
+            binding.tvDetailVencimientoSub.setTextColor(color(subColor))
+            binding.tvDetailVencimientoSub.visibility = if (sub != null) View.VISIBLE else View.GONE
+            binding.tvDetailVencimiento.setTextColor(color(if (vencida) R.color.umk_danger else R.color.umk_ink))
         }
-        binding.tvToolbarTitle.text = "Fact. ${f.numero}"
-        binding.tvFacturaSaldoBottom.text = fmt(f.saldo)
-        binding.tvDetailVencimiento.text = "Vence ${f.vencimiento.replace("-", "/")}"
+
+        val total = intent.getStringExtra(EXTRA_TOTAL).orEmpty()
+        binding.tvTotalFactura.text = fmt(monto(total))
+        binding.rowTotal.visibility = if (total.isNotBlank()) View.VISIBLE else View.GONE
+
+        val filas = listOf(binding.rowEmitida, binding.rowVence, binding.rowTotal).map { it.visibility == View.VISIBLE }
+        binding.divVence.visibility = if (filas[1] && filas[0]) View.VISIBLE else View.GONE
+        binding.divTotal.visibility = if (filas[2] && (filas[0] || filas[1])) View.VISIBLE else View.GONE
+        binding.lytResumen.visibility = if (filas.any { it }) View.VISIBLE else View.GONE
+
         loadDetalle(f.numero)
     }
 
     private fun loadDetalle(numero: String) {
-        binding.lytEmpty.root.visibility = View.GONE
+        binding.lytSinArticulos.visibility = View.GONE
+        binding.lytArticulos.visibility = View.GONE
+        binding.lytCargandoArticulos.visibility = View.VISIBLE
         ApiService.fetchDetalleFactura(
             numeroFactura = numero,
             onResult = { detalle ->
+                if (isFinishing || isDestroyed) return@fetchDetalleFactura
+                binding.lytCargandoArticulos.visibility = View.GONE
                 descExcepcion = detalle.descExcepcion
                 val items = detalle.items
                 if (items.isEmpty()) {
-                    binding.lytEmpty.root.visibility = View.VISIBLE
+                    mostrarSinArticulos(null)
                 } else {
                     binding.rvArticulos.layoutManager = LinearLayoutManager(this)
                     binding.rvArticulos.adapter = DetalleFacturaAdapter(items)
+                    binding.lytArticulos.visibility = View.VISIBLE
                     prepararObservaciones(items)
-                    binding.tvConteoArticulos.text = "${items.size}"
+                    binding.tvConteoArticulos.text = "${items.size} artículo${if (items.size == 1) "" else "s"}"
                     binding.tvConteoArticulos.visibility = View.VISIBLE
                 }
             },
-            onError = {
-                binding.lytEmpty.root.visibility = View.VISIBLE
-
+            onError = { error ->
+                if (isFinishing || isDestroyed) return@fetchDetalleFactura
+                binding.lytCargandoArticulos.visibility = View.GONE
+                mostrarSinArticulos(error)
             }
         )
+    }
+
+    /** Estado vacío de artículos; con [error] explica qué pasó y ofrece Reintentar. */
+    private fun mostrarSinArticulos(error: String?) {
+        binding.tvSinArticulos.text =
+            if (error != null) "No se pudieron cargar los artículos.\n$error"
+            else "Esta factura no tiene artículos"
+        binding.btnReintentarArticulos.visibility = if (error != null) View.VISIBLE else View.GONE
+        binding.lytSinArticulos.visibility = View.VISIBLE
     }
 
     /**
@@ -137,7 +210,7 @@ class FacturaDetailActivity : AppCompatActivity() {
     private fun mostrarObservaciones() {
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
         val view = layoutInflater.inflate(R.layout.bottom_sheet_observaciones, null)
-        view.findViewById<android.widget.TextView>(R.id.tvObsFactura).text = "Fact. ${factura?.numero.orEmpty()}"
+        view.findViewById<android.widget.TextView>(R.id.tvObsFactura).text = "Factura ${factura?.numero.orEmpty()}"
         val contenedor = view.findViewById<android.widget.LinearLayout>(R.id.lytObservaciones)
         val dp = resources.displayMetrics.density
 

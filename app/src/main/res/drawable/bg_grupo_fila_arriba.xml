@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primera fila de una lista agrupada (como bg_tarjeta_perfil, sin borde inferior:
+     la separación con la fila siguiente la dibuja el divisor de esa fila). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/umk_line" />
+            <corners android:topLeftRadius="20dp" android:topRightRadius="20dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/umk_paper" />
+            <corners android:topLeftRadius="19dp" android:topRightRadius="19dp" />
+        </shape>
+    </item>
+</layer-list>

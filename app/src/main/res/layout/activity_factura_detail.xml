@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Detalle de factura — mismo lenguaje que Perfil cliente / Solicitudes:
-     header claro con botón circular, tarjeta de resumen, artículos en tarjetas y panel inferior con Pagar. -->
+<!-- Detalle de factura — mismo lenguaje que Perfil cliente:
+     header claro con botón circular (título = número de factura, subtítulo = cliente si se conoce),
+     resumen en lista agrupada (emitida / vence / total), artículos en una lista agrupada y
+     panel inferior fijo con el saldo y Registrar pago (oculto en modo solo lectura).
+     Color con significado: azul rey = acción, rojo = vencida, verde = pagada. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,18 +16,20 @@
     <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="72dp"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
 
         <ImageButton
             android:id="@+id/btn_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_boton_circular"
             android:contentDescription="Regresar"
-            android:padding="11dp"
+            android:padding="13dp"
             android:scaleType="fitCenter"
             app:srcCompat="@drawable/ic_arrow_left"
             app:tint="@color/umk_ink" />
@@ -39,41 +45,46 @@
                 android:id="@+id/tv_toolbar_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
                 android:ellipsize="end"
                 android:fontFeatureSettings="tnum"
                 android:letterSpacing="-0.01"
                 android:maxLines="1"
                 android:text="@string/factura_detail_title"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="700"
                 android:textSize="20sp" />
 
+            <!-- Cliente (solo cuando se abre desde Facturación, donde hay facturas de varios clientes) -->
             <TextView
-                android:id="@+id/tv_detail_vencimiento"
-                android:layout_width="wrap_content"
+                android:id="@+id/tv_detail_cliente"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFeatureSettings="tnum"
-                android:text="Vence 00/00/0000"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
                 android:textColor="@color/umk_ink_soft"
-                android:textFontWeight="600"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:visibility="gone"
+                tools:text="Farmacia Ejemplo"
+                tools:visibility="visible" />
         </LinearLayout>
 
-        <!-- Observaciones de la factura: deshabilitado hasta cargar; punto azul si hay comentario -->
+        <!-- Observaciones de la factura: deshabilitado hasta cargar; punto cian si hay comentario -->
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="8dp">
 
             <ImageButton
                 android:id="@+id/btn_observaciones"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:alpha="0.4"
                 android:background="@drawable/bg_boton_circular"
                 android:contentDescription="Ver observaciones de la factura"
                 android:enabled="false"
-                android:padding="11dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_message"
                 app:tint="@color/umk_royal" />
@@ -83,8 +94,8 @@
                 android:layout_width="10dp"
                 android:layout_height="10dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="2dp"
-                android:layout_marginEnd="2dp"
+                android:layout_marginTop="3dp"
+                android:layout_marginEnd="3dp"
                 android:background="@drawable/bg_chip_pill"
                 android:backgroundTint="@color/umk_cyan"
                 android:importantForAccessibility="no"
@@ -107,55 +118,258 @@
             android:paddingHorizontal="16dp"
             android:paddingBottom="16dp">
 
-            <!-- Artículos -->
+            <!-- ═══ Resumen: lista agrupada; solo se muestran las filas con dato ═══ -->
             <LinearLayout
+                android:id="@+id/lyt_resumen"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_tarjeta_perfil"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="2dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:id="@+id/row_emitida"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="46dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Emitida"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tv_emitida"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="600"
+                        android:textSize="15sp"
+                        tools:text="01/12/2026" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/div_vence"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/umk_line"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:id="@+id/row_vence"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="46dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="6dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_detail_vencimiento_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Vence"
+                            android:textColor="@color/umk_ink_soft"
+                            android:textSize="14sp" />
+
+                        <!-- "Hace 12 días" / "En 5 días" / "Hoy" -->
+                        <TextView
+                            android:id="@+id/tv_detail_vencimiento_sub"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/umk_ink_muted"
+                            android:textSize="12sp"
+                            android:visibility="gone"
+                            tools:text="Hace 12 días"
+                            tools:visibility="visible" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_detail_vencimiento"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="600"
+                        android:textSize="15sp"
+                        tools:text="31/12/2026" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/div_total"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/umk_line"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <LinearLayout
+                    android:id="@+id/row_total"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="46dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Total de la factura"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tv_total_factura"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="600"
+                        android:textSize="15sp"
+                        tools:text="C$ 0.00" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ═══ Artículos ═══ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="bottom"
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp">
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:accessibilityHeading="true"
                     android:text="Artículos"
                     android:textColor="@color/umk_ink"
-                    android:textFontWeight="800"
+                    android:textFontWeight="700"
                     android:textSize="17sp" />
 
                 <TextView
                     android:id="@+id/tvConteoArticulos"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_chip_pill"
-                    android:backgroundTint="@color/umk_royal_tint"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="3dp"
-                    android:text="0"
-                    android:textColor="@color/umk_royal"
-                    android:textFontWeight="700"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/umk_ink_muted"
+                    android:textSize="13sp"
+                    android:visibility="gone"
+                    tools:text="12 artículos"
+                    tools:visibility="visible" />
             </LinearLayout>
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rv_articulos"
+            <!-- Lista agrupada: una tarjeta, filas separadas por línea -->
+            <LinearLayout
+                android:id="@+id/lyt_articulos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:nestedScrollingEnabled="false" />
+                android:background="@drawable/bg_tarjeta_perfil"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <include
-                android:id="@+id/lyt_empty"
-                layout="@layout/include_empty_result"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_articulos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    tools:itemCount="3"
+                    tools:listitem="@layout/item_detalle_factura" />
+            </LinearLayout>
+
+            <!-- Cargando artículos -->
+            <LinearLayout
+                android:id="@+id/lyt_cargando_articulos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone" />
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="40dp">
+
+                <ProgressBar
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:importantForAccessibility="no"
+                    android:indeterminateTint="@color/umk_royal" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="Cargando artículos…"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Sin artículos / error al cargar -->
+            <LinearLayout
+                android:id="@+id/lyt_sin_articulos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="32dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_sin_articulos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="center"
+                    android:text="Esta factura no tiene artículos"
+                    android:textColor="@color/umk_ink_muted"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_reintentar_articulos"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="4dp"
+                    android:text="Reintentar"
+                    android:textAllCaps="false"
+                    android:textColor="@color/umk_royal"
+                    android:textFontWeight="600"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Panel inferior fijo -->
+    <!-- Panel inferior fijo: saldo (siempre) + Registrar pago (oculto en solo lectura) -->
     <LinearLayout
         android:id="@+id/lyt_bottom_actions"
         android:layout_width="match_parent"
@@ -167,19 +381,21 @@
         android:paddingBottom="16dp">
 
         <LinearLayout
+            android:id="@+id/row_saldo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="10dp">
+            android:minHeight="48dp"
+            android:orientation="horizontal">
 
             <TextView
+                android:id="@+id/tv_saldo_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/factura_detail_saldo"
                 android:textColor="@color/umk_ink_soft"
-                android:textSize="16sp" />
+                android:textSize="15sp" />
 
             <TextView
                 android:id="@+id/tv_factura_saldo_bottom"
@@ -187,20 +403,22 @@
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
                 android:letterSpacing="-0.02"
+                android:maxLines="1"
                 android:text="C$ 0.00"
-                android:textColor="@color/umk_danger"
-                android:textFontWeight="800"
-                android:textSize="28sp" />
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="700"
+                android:textSize="26sp" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_registrar_pago"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:layout_marginTop="10dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:stateListAnimator="@animator/button_press"
-            android:text="@string/btn_registrar_pago"
+            android:text="Registrar pago"
             android:textAllCaps="false"
             android:textColor="@color/umk_paper"
             android:textFontWeight="700"
