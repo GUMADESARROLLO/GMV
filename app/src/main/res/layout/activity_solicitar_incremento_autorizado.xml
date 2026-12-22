@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Confirmar solicitud de aumento — mismo lenguaje que Perfil cliente y Buscar lote. -->
+<!-- Confirmar solicitud de aumento — cliente en el encabezado, monto grande, resumen agrupado y motivo. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -18,26 +18,43 @@
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_boton_circular"
             android:contentDescription="Regresar"
-            android:padding="11dp"
+            android:padding="13dp"
             android:scaleType="fitCenter"
             app:srcCompat="@drawable/ic_arrow_left"
             app:tint="@color/umk_ink" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="14dp"
             android:layout_weight="1"
-            android:letterSpacing="-0.01"
-            android:id="@+id/tvTituloConfirmar"
-            android:text="Confirmar solicitud"
-            android:textColor="@color/umk_ink"
-            android:textFontWeight="800"
-            android:textSize="20sp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTituloConfirmar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:letterSpacing="-0.01"
+                android:text="Confirmar solicitud"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="700"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/tvClienteSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Cliente"
+                android:textColor="@color/umk_ink_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -65,21 +82,11 @@
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="20dp">
 
-                <ImageView
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@drawable/bg_icono_tile"
-                    android:backgroundTint="@color/umk_royal_tint"
-                    android:importantForAccessibility="no"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_monetization_on"
-                    app:tint="@color/umk_royal" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Nuevo límite a solicitar"
+                    android:text="Nuevo límite solicitado"
                     android:textColor="@color/umk_ink_soft"
                     android:textSize="14sp" />
 
@@ -107,111 +114,18 @@
                     android:paddingVertical="4dp"
                     android:text="+C$ 0.00 sobre el límite actual"
                     android:textColor="@color/umk_success"
-                    android:textFontWeight="700"
+                    android:textFontWeight="600"
                     android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Cliente -->
-            <LinearLayout
+            <!-- Resumen de crédito en lista agrupada (antes 4 tarjetas con íconos de colores) -->
+            <include
+                android:id="@+id/resumenCredito"
+                layout="@layout/include_resumen_credito"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_tarjeta_perfil"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <TextView
-                    android:id="@+id/tvAvatar"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_chip_pill"
-                    android:backgroundTint="@color/umk_royal_tint"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="C"
-                    android:textColor="@color/umk_royal"
-                    android:textFontWeight="800"
-                    android:textSize="15sp" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvNombreCliente"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="Cliente"
-                        android:textColor="@color/umk_ink"
-                        android:textFontWeight="800"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:id="@+id/tvIdCliente"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="00000"
-                        android:textColor="@color/umk_ink_muted"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Métricas 2×2 (mismo diseño que Perfil cliente) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <include
-                    android:id="@+id/tileLimite"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1" />
-
-                <include
-                    android:id="@+id/tileSaldo"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <include
-                    android:id="@+id/tileDisponible"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1" />
-
-                <include
-                    android:id="@+id/tileIncremento"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
+                android:layout_marginTop="10dp" />
 
             <!-- Motivo -->
             <LinearLayout
@@ -219,43 +133,26 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_tarjeta_perfil"
-                android:orientation="horizontal"
-                android:padding="14dp">
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
 
-                <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_icono_tile"
-                    android:backgroundTint="@color/umk_royal_tint"
-                    android:importantForAccessibility="no"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_message"
-                    app:tint="@color/umk_royal" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:text="Motivo"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="14sp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Motivo"
-                        android:textColor="@color/umk_ink_muted"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvNota"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:lineSpacingMultiplier="1.15"
-                        android:text="—"
-                        android:textColor="@color/umk_ink"
-                        android:textSize="14sp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/tvNota"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingMultiplier="1.2"
+                    android:text="—"
+                    android:textColor="@color/umk_ink"
+                    android:textSize="15sp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

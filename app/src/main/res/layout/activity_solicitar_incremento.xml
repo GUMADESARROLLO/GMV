@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solicitar aumento de crédito — mismo lenguaje que Perfil cliente y Buscar lote:
-     fondo claro, header con botón circular, tarjetas blancas con borde línea. -->
+<!-- Solicitar aumento de crédito — mismo lenguaje que Perfil cliente:
+     monto grande con validación en línea, resumen en lista agrupada, motivo y teclado. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -19,11 +19,11 @@
 
         <ImageButton
             android:id="@+id/btn_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_boton_circular"
             android:contentDescription="Regresar"
-            android:padding="11dp"
+            android:padding="13dp"
             android:scaleType="fitCenter"
             app:srcCompat="@drawable/ic_arrow_left"
             app:tint="@color/umk_ink" />
@@ -39,9 +39,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="-0.01"
+                android:accessibilityHeading="true"
                 android:text="Solicitar aumento"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="700"
                 android:textSize="20sp" />
 
             <TextView
@@ -110,6 +111,7 @@
 
                 <LinearLayout
                     android:id="@+id/badge"
+                    android:accessibilityLiveRegion="polite"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -136,61 +138,20 @@
                         android:layout_marginStart="4dp"
                         android:text="Ingresa el nuevo límite"
                         android:textColor="@color/umk_ink_muted"
-                        android:textFontWeight="700"
+                        android:textFontWeight="600"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Métricas 2×2 (mismo diseño que Perfil cliente) -->
-            <LinearLayout
+            <!-- Resumen de crédito en lista agrupada (antes 4 tarjetas con íconos de colores) -->
+            <include
+                android:id="@+id/resumenCredito"
+                layout="@layout/include_resumen_credito"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
+                android:layout_marginTop="10dp" />
 
-                <include
-                    android:id="@+id/tileLimite"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1" />
-
-                <include
-                    android:id="@+id/tileSaldo"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <include
-                    android:id="@+id/tileDisponible"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1" />
-
-                <include
-                    android:id="@+id/tileIncremento"
-                    layout="@layout/item_metrica_tile"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <!-- Motivo: ocupa el espacio libre entre la tarjeta y el teclado; muestra el texto completo -->
+            <!-- Motivo: ocupa el espacio libre entre el resumen y el teclado; muestra el texto completo -->
             <LinearLayout
                 android:id="@+id/rowMotivo"
                 android:layout_width="match_parent"
@@ -204,7 +165,8 @@
                 android:foreground="?attr/selectableItemBackground"
                 android:minHeight="72dp"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -212,24 +174,13 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_icono_tile"
-                        android:backgroundTint="@color/umk_royal_tint"
-                        android:importantForAccessibility="no"
-                        android:padding="7dp"
-                        android:src="@drawable/ic_message"
-                        app:tint="@color/umk_royal" />
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:text="Motivo del aumento"
                         android:textColor="@color/umk_ink"
-                        android:textFontWeight="700"
+                        android:textFontWeight="600"
                         android:textSize="15sp" />
 
                     <TextView
@@ -238,7 +189,7 @@
                         android:layout_height="wrap_content"
                         android:text="Escribir"
                         android:textColor="@color/umk_royal"
-                        android:textFontWeight="700"
+                        android:textFontWeight="600"
                         android:textSize="14sp" />
 
                     <ImageView
@@ -253,7 +204,7 @@
                     android:id="@+id/tvMontoMotivo"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="6dp"
                     android:ellipsize="end"
                     android:gravity="top|start"
                     android:lineSpacingMultiplier="1.2"
@@ -307,7 +258,8 @@
         android:stateListAnimator="@animator/button_press"
         android:text="Continuar"
         android:textAllCaps="false"
-        android:textFontWeight="700"
+        android:textColor="@color/umk_paper"
+        android:textFontWeight="600"
         android:textSize="16sp"
         app:backgroundTint="@color/umk_royal"
         app:cornerRadius="14dp" />

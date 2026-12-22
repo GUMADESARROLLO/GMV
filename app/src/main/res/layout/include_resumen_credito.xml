@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resumen de crédito en lista agrupada (mismo lenguaje que la tarjeta de crédito del Perfil cliente).
+     Se llena con MetricaTile.llenarCredito / llenarIncremento. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_tarjeta_perfil"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="2dp">
+
+    <!-- Límite actual -->
+    <LinearLayout
+        android:id="@+id/rowResLimite"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="46dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Límite actual"
+            android:textColor="@color/umk_ink_soft"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvResLimite"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="C$ 0.00"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/umk_line" />
+
+    <!-- Saldo -->
+    <LinearLayout
+        android:id="@+id/rowResSaldo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="46dp"
+        android:orientation="horizontal"
+        android:paddingVertical="6dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Saldo"
+                android:textColor="@color/umk_ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvResSaldoSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0% del límite"
+                android:textColor="@color/umk_ink_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvResSaldo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="C$ 0.00"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/umk_line" />
+
+    <!-- Disponible -->
+    <LinearLayout
+        android:id="@+id/rowResDisponible"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="46dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Disponible"
+            android:textColor="@color/umk_ink_soft"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvResDisponible"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="C$ 0.00"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/umk_line" />
+
+    <!-- Aumento: diferencia entre el nuevo límite y el actual -->
+    <LinearLayout
+        android:id="@+id/rowResAumento"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="46dp"
+        android:orientation="horizontal"
+        android:paddingVertical="6dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Aumento"
+                android:textColor="@color/umk_ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvResAumentoSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Sin monto"
+                android:textColor="@color/umk_ink_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvResAumento"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="C$ 0.00"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp" />
+    </LinearLayout>
+</LinearLayout>

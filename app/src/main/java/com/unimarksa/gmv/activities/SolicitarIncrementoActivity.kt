@@ -1,17 +1,18 @@
 package com.unimarksa.gmv.activities
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.snackbar.Snackbar
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.tools.BarrasSistema
 import com.unimarksa.gmv.tools.MetricaTile
@@ -24,6 +25,11 @@ class SolicitarIncrementoActivity : AppCompatActivity() {
     private var currentInput = ""
     private var hasDecimal = false
     private var motivoText = ""
+
+    /** La confirmación devuelve RESULT_OK al enviar: esta pantalla también se cierra y se vuelve al perfil. */
+    private val confirmar = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) finish()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,62 +47,24 @@ class SolicitarIncrementoActivity : AppCompatActivity() {
         val limite = intent.getDoubleExtra("limite", 0.0)
 
         val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
-        MetricaTile.llenarCredito(findViewById(android.R.id.content), limite, saldo, disponible) { "C$ ${fmt.format(it)}" }
+        MetricaTile.llenarCredito(findViewById(R.id.resumenCredito), limite, saldo, disponible) { "C$ ${fmt.format(it)}" }
 
         val tvBadge = findViewById<TextView>(R.id.tvBadgeExceso)
 
         setupCalculator(limite, tvBadge)
 
-        val tvMotivo = findViewById<TextView>(R.id.tvMontoMotivo)
-        findViewById<android.view.View>(R.id.rowMotivo).setOnClickListener {
-            val dialog = BottomSheetDialog(this)
-            val view = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_motivo, null)
-            dialog.setContentView(view)
-
-            val etMotivo = view.findViewById<EditText>(R.id.etMotivo)
-            etMotivo.setText(motivoText)
-            etMotivo.requestFocus()
-
-            view.findViewById<TextView>(R.id.btnAceptar).setOnClickListener {
-                motivoText = etMotivo.text?.toString()?.trim() ?: ""
-                if (motivoText.isNotEmpty()) {
-                    tvMotivo.text = motivoText
-                    tvMotivo.setTextColor(ContextCompat.getColor(this, R.color.umk_ink))
-                    findViewById<TextView>(R.id.tvMotivoAccion).text = "Editar"
-                } else {
-                    tvMotivo.text = PLACEHOLDER_MOTIVO
-                    tvMotivo.setTextColor(ContextCompat.getColor(this, R.color.umk_ink_muted))
-                    findViewById<TextView>(R.id.tvMotivoAccion).text = "Escribir"
-                }
-                dialog.dismiss()
-            }
-            dialog.setOnDismissListener {
-                val text = etMotivo.text?.toString()?.trim()
-                if (text.isNullOrEmpty()) {
-                    motivoText = ""
-                    tvMotivo.text = PLACEHOLDER_MOTIVO
-                    tvMotivo.setTextColor(ContextCompat.getColor(this, R.color.umk_ink_muted))
-                    findViewById<TextView>(R.id.tvMotivoAccion).text = "Escribir"
-                }
-            }
-            dialog.show()
-        }
+        findViewById<android.view.View>(R.id.rowMotivo).setOnClickListener { abrirMotivo() }
 
         findViewById<MaterialButton>(R.id.btnEnviar).setOnClickListener {
-            if (currentInput.isEmpty() || currentInput == "0" || currentInput == "0.") {
-                Snackbar.make(findViewById(R.id.btnEnviar),
-                    "Ingresa un monto válido", Snackbar.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
             val montoNum = currentInput.toDoubleOrNull() ?: 0.0
+            // Validación en línea: el aviso aparece junto al monto, no en un Snackbar pasajero
             if (montoNum <= limite) {
-                Snackbar.make(findViewById(R.id.btnEnviar),
-                    "El nuevo límite debe ser mayor al actual", Snackbar.LENGTH_SHORT).show()
+                mostrarAvisoMonto(limite, fmt)
                 return@setOnClickListener
             }
+            // Sin motivo: se abre directo la hoja para escribirlo (un paso menos)
             if (motivoText.isEmpty()) {
-                Snackbar.make(findViewById(R.id.btnEnviar),
-                    "Indica el motivo del incremento", Snackbar.LENGTH_SHORT).show()
+                abrirMotivo()
                 return@setOnClickListener
             }
             val intent = Intent(this, SolicitarIncrementoAutorizadoActivity::class.java).apply {
@@ -108,9 +76,47 @@ class SolicitarIncrementoActivity : AppCompatActivity() {
                 putExtra("clienteNombre", intent.getStringExtra("clienteNombre") ?: "")
                 putExtra("clienteCodigo", intent.getStringExtra("codCliente") ?: "")
             }
-            startActivity(intent)
+            confirmar.launch(intent)
             overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
         }
+    }
+
+    /** Hoja del motivo. Lo escrito se conserva aunque se cierre deslizando (sin perder trabajo). */
+    private fun abrirMotivo() {
+        val dialog = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_motivo, null)
+        dialog.setContentView(view)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+
+        val etMotivo = view.findViewById<EditText>(R.id.etMotivo)
+        etMotivo.setText(motivoText)
+        etMotivo.setSelection(etMotivo.text?.length ?: 0)
+        etMotivo.requestFocus()
+
+        view.findViewById<android.view.View>(R.id.btnAceptar).setOnClickListener { dialog.dismiss() }
+        dialog.setOnDismissListener { pintarMotivo(etMotivo.text?.toString()?.trim().orEmpty()) }
+        dialog.show()
+    }
+
+    private fun pintarMotivo(texto: String) {
+        motivoText = texto
+        val tvMotivo = findViewById<TextView>(R.id.tvMontoMotivo)
+        val vacio = texto.isEmpty()
+        tvMotivo.text = if (vacio) PLACEHOLDER_MOTIVO else texto
+        tvMotivo.setTextColor(ContextCompat.getColor(this, if (vacio) R.color.umk_ink_muted else R.color.umk_ink))
+        findViewById<TextView>(R.id.tvMotivoAccion).text = if (vacio) "Escribir" else "Editar"
+    }
+
+    /** Monto vacío o no mayor al límite: el chip bajo el monto pasa a rojo con el motivo. */
+    private fun mostrarAvisoMonto(limite: Double, fmt: DecimalFormat) {
+        val tvBadge = findViewById<TextView>(R.id.tvBadgeExceso)
+        tvBadge.text = if (currentInput.isEmpty()) "Ingresa el nuevo límite"
+            else "Debe ser mayor a C$ ${fmt.format(limite)}"
+        tvBadge.setTextColor(ContextCompat.getColor(this, R.color.umk_danger))
+        findViewById<android.view.View>(R.id.badge).backgroundTintList =
+            ContextCompat.getColorStateList(this, R.color.umk_danger_tint)
+        findViewById<android.view.View>(R.id.ivBadge).visibility = android.view.View.GONE
     }
 
     private fun setupCalculator(limite: Double, tvBadge: TextView) {
@@ -169,7 +175,7 @@ class SolicitarIncrementoActivity : AppCompatActivity() {
             exceso > 0 -> Quad("Nuevo límite válido", R.color.umk_success_tint, R.color.umk_success, true)
             else -> Quad("Debe ser mayor a C$ ${fmt.format(limite)}", R.color.status_pending_bg, R.color.status_pending_text, false)
         }
-        MetricaTile.llenarIncremento(findViewById(R.id.tileIncremento), value, limite) { "C$ ${fmt.format(it)}" }
+        MetricaTile.llenarIncremento(findViewById(R.id.resumenCredito), value, limite) { "C$ ${fmt.format(it)}" }
         tvBadge.text = texto
         tvBadge.setTextColor(ContextCompat.getColor(this, color))
         badge.backgroundTintList = ContextCompat.getColorStateList(this, fondo)
