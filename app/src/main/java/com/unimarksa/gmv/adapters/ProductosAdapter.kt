@@ -17,9 +17,14 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
+/**
+ * @param permitePedido true solo en el catálogo que se abre desde un cliente (Pedido / carrito):
+ * ahí el detalle deja agregar al pedido. Desde el tab Artículos es solo consulta.
+ */
 class ProductosAdapter(
     private val items: MutableList<ItemProducto>,
-    private val originalItems: List<ItemProducto> = items.toList()
+    private val originalItems: List<ItemProducto> = items.toList(),
+    private val permitePedido: Boolean = false
 ) : RecyclerView.Adapter<ProductosAdapter.ViewHolder>() {
 
     fun filter(query: String) {
@@ -83,6 +88,7 @@ class ProductosAdapter(
         holder.itemView.setOnClickListener {
             val intent = Intent(holder.itemView.context, ProductDetailActivity::class.java)
             intent.putExtra("producto", item)
+            intent.putExtra(ProductDetailActivity.EXTRA_PERMITE_PEDIDO, permitePedido)
             holder.itemView.context.startActivity(intent)
         }
     }

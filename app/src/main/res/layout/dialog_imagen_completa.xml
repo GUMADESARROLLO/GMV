@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foto del artículo a pantalla completa: pellizcar o doble toque para ampliar,
+     arrastrar hacia abajo o tocar la X para cerrar. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/fondoVisor"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black">
+
+    <com.unimarksa.gmv.views.ZoomImageView
+        android:id="@+id/imgCompleta"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/barraVisor"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
+
+        <TextView
+            android:id="@+id/tvTituloVisor"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#99000000"
+            android:shadowRadius="6"
+            android:textColor="@android:color/white"
+            android:textFontWeight="600"
+            android:textSize="16sp" />
+
+        <ImageButton
+            android:id="@+id/btnCerrarVisor"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_chip_pill"
+            android:backgroundTint="#66000000"
+            android:contentDescription="Cerrar foto"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_close"
+            app:tint="@android:color/white" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvAyudaVisor"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="28dp"
+        android:background="@drawable/bg_chip_pill"
+        android:backgroundTint="#66000000"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp"
+        android:text="Pellizca o toca dos veces para ampliar"
+        android:textColor="@android:color/white"
+        android:textSize="13sp" />
+
+</FrameLayout>

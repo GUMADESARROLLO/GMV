@@ -79,7 +79,7 @@ class CatalogoActivity : AppCompatActivity() {
                 if (productos.isEmpty()) {
                     binding.lytEmpty.visibility = View.VISIBLE
                 } else {
-                    adapter = ProductosAdapter(productos.toMutableList())
+                    adapter = ProductosAdapter(productos.toMutableList(), permitePedido = true)
                     binding.rvArticulos.adapter = adapter
                 }
             },

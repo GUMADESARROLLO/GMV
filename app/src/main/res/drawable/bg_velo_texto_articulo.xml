@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Velo de lectura bajo el nombre del artículo: transparente arriba, navy denso abajo,
+     para que el texto blanco tenga contraste suficiente sobre cualquier foto. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="#001B2766"
+        android:centerColor="#991B2766"
+        android:centerY="0.45"
+        android:endColor="#F21B2766"
+        android:type="linear" />
+</shape>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Velo azul Unimark sobre toda la foto: ligero para que la foto se vea. El contraste del texto lo da
+     bg_velo_texto_articulo, que solo oscurece la franja donde van el nombre y el código. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="#731B2766"
+        android:centerColor="#402B3B9E"
+        android:endColor="#591B2766"
+        android:type="linear" />
+</shape>
