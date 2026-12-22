@@ -45,4 +45,7 @@ data class ItemArticuloComision(
     val clientes: Int,
     val cumple: Double,
     val cumplio: Boolean
-)
+) {
+    /** Unidades por vender para la meta; 0 si ya cumplió o no tiene meta. */
+    val faltanUnd: Double get() = if (cumplio) 0.0 else (metaUnd - ventaUnd).coerceAtLeast(0.0)
+}

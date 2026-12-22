@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mis estadísticas (versión compacta): todo visible de un vistazo, como la pantalla original,
-     con el lenguaje visual actual. Ventas · Recuperación · Saldo vencido. -->
+<!-- Mis estadísticas: cómo va la ruta en el período.
+     Cada tarjeta abre con su cifra principal; debajo, la meta, el avance y el desglose en filas.
+     Ventas · Recuperación · Saldo vencido (este último no depende del período) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -12,18 +13,19 @@
     <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:minHeight="72dp"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
 
         <ImageButton
             android:id="@+id/btn_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_boton_circular"
             android:contentDescription="Regresar"
-            android:padding="11dp"
+            android:padding="13dp"
             android:scaleType="fitCenter"
             app:srcCompat="@drawable/ic_arrow_left"
             app:tint="@color/umk_ink" />
@@ -31,17 +33,18 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="14dp"
+            android:layout_marginHorizontal="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
                 android:letterSpacing="-0.01"
                 android:text="Mis estadísticas"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="700"
                 android:textSize="20sp" />
 
             <TextView
@@ -49,43 +52,43 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:text="Ruta"
                 android:textColor="@color/umk_ink_soft"
                 android:textSize="13sp" />
         </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/chip_period"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_tarjeta_perfil"
-            android:clickable="true"
-            android:contentDescription="Cambiar período"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_calendar_small"
-                app:tint="@color/umk_royal" />
-
-            <TextView
-                android:id="@+id/txt_period"
+            <LinearLayout
+                android:id="@+id/chip_period"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:fontFeatureSettings="tnum"
-                android:text="NOV 2026"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="700"
-                android:textSize="14sp" />
-        </LinearLayout>
+                android:layout_height="48dp"
+                android:background="@drawable/bg_tarjeta_perfil"
+                android:clickable="true"
+                android:contentDescription="Cambiar período"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_calendar_small"
+                    app:tint="@color/umk_royal" />
+
+                <TextView
+                    android:id="@+id/txt_period"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="Nov 2026"
+                    android:textColor="@color/umk_royal"
+                    android:textFontWeight="600"
+                    android:textSize="14sp" />
+            </LinearLayout>
     </LinearLayout>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -98,7 +101,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="16dp"
+            android:fillViewport="true"
+            android:paddingBottom="24dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -107,25 +111,53 @@
                 android:orientation="vertical"
                 android:paddingHorizontal="16dp">
 
-                <TextView
-                    android:id="@+id/txt_seller_name"
+                <!-- Error de carga: se queda en pantalla hasta que la carga funcione -->
+                <LinearLayout
+                    android:id="@+id/lyt_aviso"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Vendedor"
-                    android:textColor="@color/umk_ink_muted"
-                    android:textSize="13sp" />
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_tarjeta_perfil"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="4dp"
+                    android:visibility="gone">
 
-                <!-- ═══ Ventas ═══ -->
+                    <TextView
+                        android:id="@+id/txt_aviso"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:accessibilityLiveRegion="polite"
+                        android:paddingVertical="12dp"
+                        android:textColor="@color/umk_danger"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_reintentar"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Reintentar"
+                        android:textAllCaps="false"
+                        android:textColor="@color/umk_royal"
+                        android:textFontWeight="600"
+                        android:textSize="14sp" />
+                </LinearLayout>
                 <LinearLayout
                     android:id="@+id/card_ventas"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="4dp"
                     android:background="@drawable/bg_tarjeta_perfil"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="4dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -137,214 +169,100 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:letterSpacing="0.08"
-                            android:text="VENTAS"
-                            android:textColor="@color/umk_ink_soft"
-                            android:textFontWeight="800"
-                            android:textSize="12sp" />
+                            android:accessibilityHeading="true"
+                            android:text="Ventas"
+                            android:textColor="@color/umk_ink"
+                            android:textFontWeight="700"
+                            android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/txt_ventas_percent"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
                             android:background="@drawable/bg_chip_pill"
                             android:backgroundTint="@color/umk_mist"
+                            android:fontFeatureSettings="tnum"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="3dp"
                             android:text="—"
                             android:textColor="@color/umk_ink_muted"
-                            android:textFontWeight="700"
-                            android:textSize="12sp" />
+                            android:textFontWeight="600"
+                            android:textSize="13sp" />
                     </LinearLayout>
 
-                    <!-- Meta | Real -->
-                    <LinearLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
+                        android:text="Vendido"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textSize="14sp" />
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/id_Meta_venta_real"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="700"
+                        android:textSize="28sp"
+                        app:autoSizeMaxTextSize="28sp"
+                        app:autoSizeMinTextSize="18sp"
+                        app:autoSizeTextType="uniform" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Meta"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/id_Meta_venta"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:maxLines="1"
-                                android:text="C$ 0.00"
-                                android:textColor="@color/umk_royal"
-                                android:textFontWeight="800"
-                                android:textSize="18sp"
-                                app:autoSizeMaxTextSize="18sp"
-                                app:autoSizeMinTextSize="12sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Vendido"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/id_Meta_venta_real"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:gravity="end"
-                                android:maxLines="1"
-                                android:text="C$ 0.00"
-                                android:textColor="@color/umk_success"
-                                android:textFontWeight="800"
-                                android:textSize="18sp"
-                                app:autoSizeMaxTextSize="18sp"
-                                app:autoSizeMinTextSize="12sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/id_Meta_venta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="0dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textFontWeight="400"
+                        android:textSize="14sp" />
 
                     <com.unimarksa.gmv.views.AnimatedProgressBar
                         android:id="@+id/bar_ventas"
                         android:layout_width="match_parent"
-                        android:layout_height="10dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="12dp"
+                        android:importantForAccessibility="no"
                         app:apbColor="@color/umk_royal"
-                        app:apbCornerRadius="5dp"
+                        app:apbCornerRadius="4dp"
                         app:apbTrackColor="@color/umk_royal_tint" />
 
                     <TextView
                         android:id="@+id/id_meta_faltante"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:fontFeatureSettings="tnum"
-                        android:gravity="end"
-                        android:text="—"
                         android:textColor="@color/umk_ink_soft"
                         android:textFontWeight="600"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
 
-                    <!-- Unidades -->
+                    <!-- Filas etiqueta · valor (se llenan en código) -->
                     <LinearLayout
+                        android:id="@+id/lyt_unidades"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_icono_tile"
-                        android:backgroundTint="@color/umk_mist"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="8dp">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="start"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Meta unid."
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/txt_meta_units"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="0"
-                                android:textColor="@color/umk_ink"
-                                android:textFontWeight="800"
-                                android:textSize="15sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Vendidas"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/txt_real_units"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="0"
-                                android:textColor="@color/umk_ink"
-                                android:textFontWeight="800"
-                                android:textSize="15sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/lbl_diff_units"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Faltan"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/txt_diff_units"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="0"
-                                android:textColor="@color/umk_ink"
-                                android:textFontWeight="800"
-                                android:textSize="15sp" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:orientation="vertical" />
                 </LinearLayout>
 
-                <!-- ═══ Recuperación ═══ -->
                 <LinearLayout
                     android:id="@+id/card_recup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_tarjeta_perfil"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="4dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -356,190 +274,100 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:letterSpacing="0.08"
-                            android:text="RECUPERACIÓN"
-                            android:textColor="@color/umk_ink_soft"
-                            android:textFontWeight="800"
-                            android:textSize="12sp" />
+                            android:accessibilityHeading="true"
+                            android:text="Recuperación"
+                            android:textColor="@color/umk_ink"
+                            android:textFontWeight="700"
+                            android:textSize="16sp" />
 
                         <TextView
                             android:id="@+id/id_lbl_diferencia_recup"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
                             android:background="@drawable/bg_chip_pill"
                             android:backgroundTint="@color/umk_mist"
+                            android:fontFeatureSettings="tnum"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="3dp"
                             android:text="—"
                             android:textColor="@color/umk_ink_muted"
-                            android:textFontWeight="700"
-                            android:textSize="12sp" />
+                            android:textFontWeight="600"
+                            android:textSize="13sp" />
                     </LinearLayout>
 
-                    <!-- Meta | Crédito | Contado | Total -->
-                    <LinearLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
+                        android:text="Recuperado"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textSize="14sp" />
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="start"
-                            android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/id_recup_total"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="700"
+                        android:textSize="28sp"
+                        app:autoSizeMaxTextSize="28sp"
+                        app:autoSizeMinTextSize="18sp"
+                        app:autoSizeTextType="uniform" />
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Meta"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/id_meta_recup"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:maxLines="1"
-                                android:text="C$ 0.00"
-                                android:textColor="@color/umk_royal"
-                                android:textFontWeight="800"
-                                android:textSize="14sp"
-                                app:autoSizeMaxTextSize="14sp"
-                                app:autoSizeMinTextSize="10sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Crédito"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/id_recup_credito"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:gravity="center_horizontal"
-                                android:maxLines="1"
-                                android:text="C$ 0.00"
-                                android:textColor="@color/umk_ink"
-                                android:textFontWeight="700"
-                                android:textSize="14sp"
-                                app:autoSizeMaxTextSize="14sp"
-                                app:autoSizeMinTextSize="10sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Contado"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/id_recup_contado"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:gravity="center_horizontal"
-                                android:maxLines="1"
-                                android:text="C$ 0.00"
-                                android:textColor="@color/umk_ink"
-                                android:textFontWeight="700"
-                                android:textSize="14sp"
-                                app:autoSizeMaxTextSize="14sp"
-                                app:autoSizeMinTextSize="10sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Total"
-                                android:textColor="@color/umk_ink_muted"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/id_recup_total"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:gravity="end"
-                                android:maxLines="1"
-                                android:text="C$ 0.00"
-                                android:textColor="@color/umk_success"
-                                android:textFontWeight="800"
-                                android:textSize="14sp"
-                                app:autoSizeMaxTextSize="14sp"
-                                app:autoSizeMinTextSize="10sp"
-                                app:autoSizeTextType="uniform" />
-                        </LinearLayout>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/id_meta_recup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="0dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textFontWeight="400"
+                        android:textSize="14sp" />
 
                     <com.unimarksa.gmv.views.AnimatedProgressBar
                         android:id="@+id/id_progres_recup"
                         android:layout_width="match_parent"
-                        android:layout_height="10dp"
-                        android:layout_marginTop="10dp"
-                        app:apbColor="@color/umk_success"
-                        app:apbCornerRadius="5dp"
-                        app:apbTrackColor="@color/umk_success_tint" />
+                        android:layout_height="8dp"
+                        android:layout_marginTop="12dp"
+                        android:importantForAccessibility="no"
+                        app:apbColor="@color/umk_royal"
+                        app:apbCornerRadius="4dp"
+                        app:apbTrackColor="@color/umk_royal_tint" />
 
                     <TextView
                         android:id="@+id/txt_recup_faltante"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
                         android:fontFeatureSettings="tnum"
-                        android:gravity="end"
-                        android:text="—"
                         android:textColor="@color/umk_ink_soft"
                         android:textFontWeight="600"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
+
+                    <!-- Filas etiqueta · valor (se llenan en código) -->
+                    <LinearLayout
+                        android:id="@+id/lyt_recup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
                 </LinearLayout>
 
-                <!-- ═══ Saldo vencido ═══ -->
                 <LinearLayout
                     android:id="@+id/card_vencidos"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_tarjeta_perfil"
                     android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
-                    android:paddingTop="14dp"
-                    android:paddingBottom="6dp">
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="4dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -551,72 +379,72 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:letterSpacing="0.08"
-                            android:text="SALDO VENCIDO"
-                            android:textColor="@color/umk_ink_soft"
-                            android:textFontWeight="800"
-                            android:textSize="12sp" />
+                            android:accessibilityHeading="true"
+                            android:text="Saldo vencido"
+                            android:textColor="@color/umk_ink"
+                            android:textFontWeight="700"
+                            android:textSize="16sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
                             android:text="Al día de hoy"
                             android:textColor="@color/umk_ink_muted"
-                            android:textSize="12sp" />
+                            android:textSize="13sp" />
                     </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Total vencido"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/id_saldo_vencido"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
+                        android:maxLines="1"
+                        android:text="—"
+                        android:textColor="@color/umk_ink"
+                        android:textFontWeight="700"
+                        android:textSize="28sp"
+                        app:autoSizeMaxTextSize="28sp"
+                        app:autoSizeMinTextSize="18sp"
+                        app:autoSizeTextType="uniform" />
+
+                    <TextView
+                        android:id="@+id/txt_vencido_pct"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="0dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/umk_ink_soft"
+                        android:textFontWeight="400"
+                        android:textSize="14sp" />
 
                     <!-- Barra por antigüedad (pesos en código) -->
                     <LinearLayout
                         android:id="@+id/lyt_barra_aging"
                         android:layout_width="match_parent"
                         android:layout_height="8dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="4dp"
+                        android:layout_marginTop="12dp"
+                        android:importantForAccessibility="no"
                         android:orientation="horizontal" />
 
-                    <!-- Filas por antigüedad (se llenan en código) -->
+                    <!-- Filas etiqueta · valor (se llenan en código) -->
                     <LinearLayout
                         android:id="@+id/lyt_aging"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
                         android:orientation="vertical" />
-
-                    <!-- Total vencido -->
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/umk_line" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:minHeight="44dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Total vencido"
-                            android:textColor="@color/umk_danger"
-                            android:textFontWeight="800"
-                            android:textSize="15sp" />
-
-                        <TextView
-                            android:id="@+id/id_saldo_vencido"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:text="C$ 0.00"
-                            android:textColor="@color/umk_danger"
-                            android:textFontWeight="800"
-                            android:textSize="16sp" />
-                    </LinearLayout>
                 </LinearLayout>
-
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
 </LinearLayout>

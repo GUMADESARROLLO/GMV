@@ -1,7 +1,6 @@
 package com.unimarksa.gmv.fragments
 
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,6 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import com.google.android.material.snackbar.Snackbar
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.databinding.FragmentSellerMetricsBinding
 import com.unimarksa.gmv.models.ItemStatArticulo
@@ -39,9 +37,7 @@ class SellerMetricsFragment : Fragment() {
     /** Identifica la carga vigente: respuestas de un período anterior se descartan. */
     private var cargaId = 0
     private var pendientes = 0
-    private var huboError = false
-
-    private val meses = arrayOf("ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC")
+    private val fallos = mutableListOf<String>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSellerMetricsBinding.inflate(inflater, container, false)
@@ -53,13 +49,16 @@ class SellerMetricsFragment : Fragment() {
         binding.btnBack.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
 
         val ruta = SessionManager.getUsername().uppercase()
-        binding.txtSellerZone.text = "Ruta $ruta"
-        binding.txtSellerName.text = SessionManager.getFullName().ifEmpty { ruta }
+        val nombre = SessionManager.getFullName()
+        binding.txtSellerZone.text = if (nombre.isEmpty()) "Ruta $ruta" else "Ruta $ruta · $nombre"
         actualizarLabelPeriodo()
 
         binding.chipPeriod.setOnClickListener { showMonthPickerDialog() }
         binding.swipeRefresh.setColorSchemeColors(ContextCompat.getColor(requireContext(), R.color.umk_royal))
         binding.swipeRefresh.setOnRefreshListener { cargarDatos() }
+        binding.btnReintentar.setOnClickListener { cargarDatos() }
+        limpiarPeriodo()
+        limpiarVencidos()
 
         cargarDatos()
     }
@@ -69,117 +68,132 @@ class SellerMetricsFragment : Fragment() {
     private fun cargarDatos() {
         val id = ++cargaId
         pendientes = 3
-        huboError = false
+        fallos.clear()
         binding.swipeRefresh.isRefreshing = true
-        // Atenuar mientras carga: deja claro que los números aún no son del período elegido
+        binding.lytAviso.visibility = View.GONE
+        // Atenuar mientras carga
         listOf(binding.cardVentas, binding.cardRecup, binding.cardVencidos).forEach { it.alpha = 0.5f }
 
-        fun terminar(error: Boolean) {
+        /** [fallo]: nombre de lo que no cargó; null si cargó bien. */
+        fun terminar(tarjeta: View, fallo: String?) {
             if (id != cargaId || _binding == null) return
-            if (error) huboError = true
+            tarjeta.alpha = 1f
+            if (fallo != null) fallos += fallo
             if (--pendientes > 0) return
             binding.swipeRefresh.isRefreshing = false
-            if (huboError) {
-                Snackbar.make(binding.root, "No se pudieron cargar todas las estadísticas", Snackbar.LENGTH_LONG)
-                    .setAction("Reintentar") { cargarDatos() }
-                    .setActionTextColor(ContextCompat.getColor(requireContext(), R.color.umk_cyan))
-                    .show()
+            if (fallos.isNotEmpty()) {
+                binding.txtAviso.text = "No se pudo actualizar: ${fallos.joinToString(", ")}."
+                binding.lytAviso.visibility = View.VISIBLE
             }
         }
 
+        val b = binding
         ApiService.fetchStatRuta(
             mes = currentMes, anno = currentAnno,
             onResult = { stat ->
                 if (id == cargaId && _binding != null) actualizarVentas(stat)
-                terminar(false)
+                terminar(b.cardVentas, null)
             },
-            onError = { terminar(true) }
+            onError = { terminar(b.cardVentas, "ventas") }
         )
         ApiService.fetchStatRecup(
             mes = currentMes, anno = currentAnno,
             onResult = { stat ->
                 if (id == cargaId && _binding != null) actualizarRecuperacion(stat)
-                terminar(false)
+                terminar(b.cardRecup, null)
             },
-            onError = { terminar(true) }
+            onError = { terminar(b.cardRecup, "recuperación") }
         )
         ApiService.fetchStatArticulo(
             onResult = { stat ->
                 if (id == cargaId && _binding != null) actualizarVencidos(stat)
-                terminar(false)
+                terminar(b.cardVencidos, null)
             },
-            onError = { terminar(true) }
+            onError = { terminar(b.cardVencidos, "saldo vencido") }
         )
+    }
+
+    /** Ventas y recuperación son del período: al cambiarlo se borran para no mostrar cifras de otro mes. */
+    private fun limpiarPeriodo() {
+        IndicadoresUi.limpiarChip(binding.txtVentasPercent)
+        IndicadoresUi.limpiarChip(binding.idLblDiferenciaRecup)
+        listOf(binding.idMetaVentaReal, binding.idRecupTotal).forEach { it.text = "—" }
+        listOf(binding.idMetaVenta, binding.idMetaRecup, binding.idMetaFaltante, binding.txtRecupFaltante)
+            .forEach { it.visibility = View.GONE }
+        listOf(binding.barVentas, binding.idProgresRecup).forEach { it.setProgress(0f, animate = false) }
+        binding.lytUnidades.removeAllViews()
+        binding.lytRecup.removeAllViews()
+    }
+
+    private fun limpiarVencidos() {
+        binding.idSaldoVencido.text = "—"
+        binding.idSaldoVencido.color(R.color.umk_ink)
+        binding.txtVencidoPct.visibility = View.GONE
+        binding.lytBarraAging.visibility = View.GONE
+        binding.lytAging.removeAllViews()
+    }
+
+    /** "Meta C$ X" y, bajo la barra, cuánto falta o cuánto se superó. */
+    private fun pintarMeta(tvMeta: TextView, tvFalta: TextView, meta: Double, real: Double) {
+        tvMeta.visibility = View.VISIBLE
+        tvMeta.text = if (meta > 0) "Meta ${moneda(meta)}" else "Sin meta para este período"
+        tvFalta.visibility = if (meta > 0) View.VISIBLE else View.GONE
+        val falta = meta - real
+        when {
+            falta > 0 -> { tvFalta.text = "Faltan ${moneda(falta)}"; tvFalta.color(R.color.umk_ink_soft) }
+            falta < 0 -> { tvFalta.text = "Meta superada por ${moneda(-falta)}"; tvFalta.color(R.color.umk_success) }
+            else -> { tvFalta.text = "Meta cumplida"; tvFalta.color(R.color.umk_success) }
+        }
     }
 
     // ── Ventas ───────────────────────────────────────────────────────────────
 
     private fun actualizarVentas(stat: ItemStatVenta) {
-        binding.cardVentas.alpha = 1f
         val meta = stat.metaVenta
         val real = stat.ventaReal
 
         binding.idMetaVentaReal.text = moneda(real)
-        binding.idMetaVenta.text = if (meta > 0) moneda(meta) else "Sin meta"
+        pintarMeta(binding.idMetaVenta, binding.idMetaFaltante, meta, real)
 
         val pct = if (meta > 0) real / meta * 100 else 0.0
-        pintarChipAvance(binding.txtVentasPercent, pct, meta > 0)
-        binding.barVentas.setProgress(pct.toFloat().coerceIn(0f, 100f))
+        IndicadoresUi.pintarChipAvance(binding.txtVentasPercent, pct, meta > 0,
+            IndicadoresUi.avanceEsperado(currentMes, currentAnno))
+        binding.barVentas.setProgress(pct.toFloat())
 
-        val falta = meta - real
-        binding.idMetaFaltante.apply {
-            when {
-                meta <= 0 -> { text = ""; color(R.color.umk_ink_soft) }
-                falta > 0 -> { text = "Faltan ${moneda(falta)}"; color(R.color.umk_ink_soft) }
-                else -> { text = "Meta superada por ${moneda(-falta)}"; color(R.color.umk_success) }
-            }
-        }
-
-        binding.txtMetaUnits.text = "%,d".format(stat.vntCanti)
-        binding.txtRealUnits.text = "%,d".format(stat.vntCantiReal)
+        val filas = binding.lytUnidades
+        filas.removeAllViews()
+        IndicadoresUi.fila(filas, "Unidades vendidas", "%,d".format(Locale.US, stat.vntCantiReal))
+        IndicadoresUi.fila(filas, "Meta de unidades", "%,d".format(Locale.US, stat.vntCanti))
         val faltanU = stat.vntCanti - stat.vntCantiReal
-        if (faltanU > 0) {
-            binding.lblDiffUnits.text = "Faltan"
-            binding.txtDiffUnits.text = "%,d".format(faltanU)
-            binding.txtDiffUnits.color(R.color.umk_ink)
-        } else {
-            binding.lblDiffUnits.text = "Excedente"
-            binding.txtDiffUnits.text = "+%,d".format(abs(faltanU))
-            binding.txtDiffUnits.color(R.color.umk_success)
-        }
+        if (faltanU > 0) IndicadoresUi.fila(filas, "Unidades que faltan", "%,d".format(Locale.US, faltanU))
+        else if (faltanU < 0) IndicadoresUi.fila(filas, "Unidades sobre la meta",
+            "+%,d".format(Locale.US, abs(faltanU)), R.color.umk_success)
     }
 
     // ── Recuperación ─────────────────────────────────────────────────────────
 
     private fun actualizarRecuperacion(stat: ItemStatRecup) {
-        binding.cardRecup.alpha = 1f
         val meta = stat.metaRecuperacion
         val total = stat.recupTotal
 
         binding.idRecupTotal.text = moneda(total)
-        binding.idMetaRecup.text = if (meta > 0) moneda(meta) else "Sin meta"
-        binding.idRecupCredito.text = moneda(stat.recupCredito)
-        binding.idRecupContado.text = moneda(stat.recupContado)
+        pintarMeta(binding.idMetaRecup, binding.txtRecupFaltante, meta, total)
 
         // Con meta 0 el backend devuelve Recup_cumple = 100: antes se mostraba "100%" con todo en cero
         val pct = if (meta > 0) total / meta * 100 else 0.0
-        pintarChipAvance(binding.idLblDiferenciaRecup, pct, meta > 0)
-        binding.idProgresRecup.setProgress(pct.toFloat().coerceIn(0f, 100f))
+        IndicadoresUi.pintarChipAvance(binding.idLblDiferenciaRecup, pct, meta > 0,
+            IndicadoresUi.avanceEsperado(currentMes, currentAnno))
+        binding.idProgresRecup.setProgress(pct.toFloat())
 
-        val falta = meta - total
-        binding.txtRecupFaltante.apply {
-            when {
-                meta <= 0 -> { text = ""; color(R.color.umk_ink_soft) }
-                falta > 0 -> { text = "Faltan ${moneda(falta)}"; color(R.color.umk_ink_soft) }
-                else -> { text = "Meta superada por ${moneda(-falta)}"; color(R.color.umk_success) }
-            }
-        }
+        val filas = binding.lytRecup
+        filas.removeAllViews()
+        IndicadoresUi.fila(filas, "Crédito", moneda(stat.recupCredito))
+        IndicadoresUi.fila(filas, "Contado", moneda(stat.recupContado))
     }
 
     // ── Saldo vencido ────────────────────────────────────────────────────────
 
     private fun actualizarVencidos(stat: ItemStatArticulo) {
-        binding.cardVencidos.alpha = 1f
         fun n(raw: String) = raw.replace(",", "").trim().toDoubleOrNull() ?: 0.0
 
         data class Tramo(val etiqueta: String, val monto: Double, @ColorRes val color: Int)
@@ -195,6 +209,13 @@ class SellerMetricsFragment : Fragment() {
         val cartera = tramos.sumOf { it.monto }
 
         binding.idSaldoVencido.text = moneda(vencido)
+        binding.idSaldoVencido.color(if (vencido > 0) R.color.umk_danger else R.color.umk_ink)
+        binding.txtVencidoPct.visibility = View.VISIBLE
+        binding.txtVencidoPct.text = when {
+            cartera <= 0 -> "Sin saldo pendiente"
+            vencido <= 0 -> "Nada vencido de ${moneda(cartera)} en cartera"
+            else -> "${IndicadoresUi.pct(vencido / cartera * 100)} de ${moneda(cartera)} en cartera"
+        }
 
         // Barra por antigüedad
         val dp = resources.displayMetrics.density
@@ -214,60 +235,29 @@ class SellerMetricsFragment : Fragment() {
         // Filas: punto de color · etiqueta · monto · % de la cartera
         val filas = binding.lytAging
         filas.removeAllViews()
-        tramos.forEachIndexed { i, t ->
-            val fila = LinearLayout(requireContext()).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = (36 * dp).toInt()
-            }
-            fila.addView(View(requireContext()).apply {
-                setBackgroundResource(R.drawable.bg_chip_pill)
-                backgroundTintList = ContextCompat.getColorStateList(requireContext(), t.color)
-                layoutParams = LinearLayout.LayoutParams((10 * dp).toInt(), (10 * dp).toInt())
-            })
-            fila.addView(TextView(requireContext()).apply {
-                text = t.etiqueta
-                textSize = 14f
-                setTextColor(ContextCompat.getColor(context, R.color.umk_ink_soft))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = (10 * dp).toInt()
-                }
-            })
-            fila.addView(TextView(requireContext()).apply {
-                text = moneda(t.monto)
-                textSize = 14f
-                fontFeatureSettings = "tnum"
-                setTextColor(ContextCompat.getColor(context,
-                    if (t.monto > 0 && i > 0) R.color.umk_ink else R.color.umk_ink_muted))
-                typeface = android.graphics.Typeface.create(typeface, if (t.monto > 0) 700 else 400, false)
-            })
-            fila.contentDescription = "${t.etiqueta}: ${moneda(t.monto)}"
-            if (i > 0) filas.addView(View(requireContext()).apply {
-                setBackgroundColor(ContextCompat.getColor(context, R.color.umk_line))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * dp).toInt())
-            })
-            filas.addView(fila)
+        tramos.forEach { t ->
+            IndicadoresUi.fila(
+                filas, t.etiqueta, moneda(t.monto),
+                if (t.monto > 0) R.color.umk_ink else R.color.umk_ink_muted,
+                punto = t.color
+            )
         }
     }
 
     // ── Utilidades ───────────────────────────────────────────────────────────
 
-    private fun pintarChipAvance(tv: TextView, pct: Double, hayMeta: Boolean) =
-        IndicadoresUi.pintarChipAvance(tv, pct, hayMeta)
-
-    private fun pctTxt(p: Double) = String.format(Locale.US, "%.1f%%", p)
-
     private fun TextView.color(@ColorRes res: Int) = setTextColor(ContextCompat.getColor(context, res))
 
-    private fun moneda(v: Double) = String.format(Locale.US, "C$ %,.2f", v)
+    private fun moneda(v: Double) = IndicadoresUi.moneda(v)
 
     private fun actualizarLabelPeriodo() {
-        binding.txtPeriod.text = "${meses[currentMes - 1]} $currentAnno"
-        binding.chipPeriod.contentDescription = "Período ${meses[currentMes - 1]} $currentAnno. Cambiar período"
+        binding.txtPeriod.text = IndicadoresUi.periodo(currentMes, currentAnno)
+        binding.chipPeriod.contentDescription = "Período ${IndicadoresUi.periodoLargo(currentMes, currentAnno)}. Cambiar período"
     }
 
     private fun showMonthPickerDialog() {
         IndicadoresUi.selectorMes(requireContext(), currentMes, currentAnno) { mes, anno ->
+            if (mes != currentMes || anno != currentAnno) limpiarPeriodo()
             currentMes = mes
             currentAnno = anno
             actualizarLabelPeriodo()

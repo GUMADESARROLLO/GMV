@@ -1,99 +1,196 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Artículo 80/20: nombre + chip de cumplimiento, barra meta/venta y cifras del mes -->
+<!-- Artículo 80/20. Cuatro columnas fijas (Meta · Venta · Cumplido · Clientes): al estar siempre en el
+     mismo lugar se comparan bajando la vista. Arriba nombre, código, venta en C$ y cuánto falta.
+     Fila de lista agrupada: el fondo según la posición lo pone ArticulosComisionAdapter. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
     android:background="@drawable/bg_tarjeta_perfil"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/div_fila"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="16dp"
+        android:background="@color/umk_line" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:paddingVertical="12dp">
+
+        <TextView
+            android:id="@+id/tv_descripcion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingHorizontal="16dp"
+            android:text="NOMBRE DEL ARTÍCULO"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp" />
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tv_descripcion"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="NOMBRE DEL ARTÍCULO"
-                android:textColor="@color/umk_ink"
-                android:textFontWeight="700"
-                android:textSize="14sp" />
+            android:layout_marginTop="2dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
 
             <TextView
                 android:id="@+id/tv_codigo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="00000000 · C$ 0.00"
+                android:textColor="@color/umk_ink_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_faltan"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginStart="8dp"
                 android:fontFeatureSettings="tnum"
-                android:text="00000000"
-                android:textColor="@color/umk_ink_muted"
-                android:textSize="12sp" />
+                android:maxLines="1"
+                android:textColor="@color/umk_ink_soft"
+                android:textFontWeight="600"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_cumple"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/bg_chip_pill"
-            android:backgroundTint="@color/umk_mist"
-            android:fontFeatureSettings="tnum"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="3dp"
-            android:text="0.0%"
-            android:textColor="@color/umk_ink_muted"
-            android:textFontWeight="700"
-            android:textSize="12sp" />
-    </LinearLayout>
+            android:layout_marginTop="10dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp">
 
-    <com.unimarksa.gmv.views.AnimatedProgressBar
-        android:id="@+id/bar_cumple"
-        android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="10dp"
-        app:apbColor="@color/umk_royal"
-        app:apbCornerRadius="3dp"
-        app:apbTrackColor="@color/umk_royal_tint" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-    <!-- Vendidas / Meta (und) · Clientes · Venta C$ -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/tv_meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="0"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="19sp" />
 
-        <TextView
-            android:id="@+id/tv_unidades"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFeatureSettings="tnum"
-            android:text="0 de 0 und · 0 clientes"
-            android:textColor="@color/umk_ink_soft"
-            android:textSize="13sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Meta"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_venta"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:fontFeatureSettings="tnum"
-            android:text="C$ 0.00"
-            android:textColor="@color/umk_success"
-            android:textFontWeight="800"
-            android:textSize="14sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_unidades"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="0"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Venta"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_cumple"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="0"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Cumplido"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_clientes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="0"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Clientes"
+                    android:textColor="@color/umk_ink_soft"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <com.unimarksa.gmv.views.AnimatedProgressBar
+            android:id="@+id/bar_cumple"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="10dp"
+            android:importantForAccessibility="no"
+            app:apbColor="@color/umk_royal"
+            app:apbCornerRadius="3dp"
+            app:apbTrackColor="@color/umk_royal_tint" />
     </LinearLayout>
 </LinearLayout>

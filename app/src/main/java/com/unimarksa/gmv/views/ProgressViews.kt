@@ -42,26 +42,37 @@ class AnimatedProgressBar @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         trackRect.set(0f, 0f, w.toFloat(), h.toFloat())
-        barPaint.shader = LinearGradient(0f, 0f, w.toFloat(), 0f,
-            intArrayOf(Color.parseColor("#29B6E8"), barColor), null, Shader.TileMode.CLAMP)
     }
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawRoundRect(trackRect, cornerRadius, cornerRadius, trackPaint)
-        val barWidth = width * (animatedProgress / 100f)
-        if (barWidth > cornerRadius * 2) {
+        if (animatedProgress > 0f) {
+            // Un avance pequeño se ve como un punto, no como una barra vacía
+            val barWidth = (width * (animatedProgress / 100f)).coerceAtLeast(cornerRadius * 2)
             barRect.set(0f, 0f, barWidth, height.toFloat())
             canvas.drawRoundRect(barRect, cornerRadius, cornerRadius, barPaint)
         }
     }
 
+    private var animacion: ValueAnimator? = null
+
+    /** Parte del valor visible; un avance nuevo interrumpe la animación anterior. */
     fun setProgress(target: Float, animate: Boolean = true) {
-        if (!animate) { animatedProgress = target.coerceIn(0f, 100f); invalidate(); return }
-        ValueAnimator.ofFloat(animatedProgress, target.coerceIn(0f, 100f)).apply {
-            duration = 800; interpolator = DecelerateInterpolator(1.5f)
+        animacion?.cancel()
+        animacion = null
+        val destino = target.coerceIn(0f, 100f)
+        if (!animate || !ValueAnimator.areAnimatorsEnabled()) { animatedProgress = destino; invalidate(); return }
+        animacion = ValueAnimator.ofFloat(animatedProgress, destino).apply {
+            duration = 400; interpolator = DecelerateInterpolator(1.5f)
             addUpdateListener { animatedProgress = it.animatedValue as Float; invalidate() }
             start()
         }
+    }
+
+    override fun onDetachedFromWindow() {
+        animacion?.end()
+        animacion = null
+        super.onDetachedFromWindow()
     }
 }
 
