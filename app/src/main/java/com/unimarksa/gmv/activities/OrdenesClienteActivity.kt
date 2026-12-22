@@ -76,7 +76,10 @@ class OrdenesClienteActivity : AppCompatActivity() {
         FechasRango.RANGOS.forEach { (id, _) -> findViewById<View>(id).setOnClickListener { aplicarRango(id) } }
         aplicarRango(R.id.rango7)
 
-        findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).setOnRefreshListener { cargar(true) }
+        findViewById<SwipeRefreshLayout>(R.id.swipeRefresh).apply {
+            setColorSchemeResources(R.color.umk_royal)
+            setOnRefreshListener { cargar(true) }
+        }
 
         cargar()
     }
@@ -89,6 +92,12 @@ class OrdenesClienteActivity : AppCompatActivity() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Muestra el velo de carga con un mensaje específico de lo que se está haciendo. */
+    private fun mostrarCargando(mensaje: String) {
+        findViewById<TextView>(R.id.tvCargando).text = mensaje
+        findViewById<View>(R.id.lyt_loading).visibility = View.VISIBLE
     }
 
     private fun cargar(isRefresh: Boolean = false) {
@@ -130,11 +139,12 @@ class OrdenesClienteActivity : AppCompatActivity() {
     private fun marcarRango(id: Int?) {
         rangoActivo = id
         FechasRango.marcarRango(this, id)
-        findViewById<TextView>(R.id.tvResumenTitulo).text = FechasRango.tituloResumen(
+        // FechasRango da el título en mayúsculas; aquí se muestra en oración
+        findViewById<TextView>(R.id.tvResumenTitulo).text = OrdenesAdapter.enOracion(FechasRango.tituloResumen(
             id,
             findViewById<TextView>(R.id.id_desde).text.toString(),
             findViewById<TextView>(R.id.id_hasta).text.toString()
-        )
+        ))
     }
 
     /** Abre el calendario en la fecha ya seleccionada (antes siempre abría en hoy). */
@@ -158,7 +168,8 @@ class OrdenesClienteActivity : AppCompatActivity() {
         if (desde > hasta) { val t = desde; desde = hasta; hasta = t }
 
         if (rangoActivo == null) {
-            findViewById<TextView>(R.id.tvResumenTitulo).text = FechasRango.rangoLegible(desde, hasta)
+            findViewById<TextView>(R.id.tvResumenTitulo).text =
+                OrdenesAdapter.enOracion(FechasRango.rangoLegible(desde, hasta))
         }
         if (!cargado) return
 
@@ -172,7 +183,7 @@ class OrdenesClienteActivity : AppCompatActivity() {
 
     private fun cargarTodas(isRefresh: Boolean) {
         val id = ++cargaActual
-        if (!isRefresh) findViewById<View>(R.id.lyt_loading).visibility = View.VISIBLE
+        if (!isRefresh) mostrarCargando("Cargando órdenes…")
         // Órdenes locales (Room) + órdenes del API
         scope.launch {
             val localOrdenes = db.orderDao().getAllOrders().map { orderEntityToItem(it) }
@@ -185,7 +196,7 @@ class OrdenesClienteActivity : AppCompatActivity() {
 
     private fun cargarOrdenesCliente(codCliente: String, isRefresh: Boolean) {
         val id = ++cargaActual
-        if (!isRefresh) findViewById<View>(R.id.lyt_loading).visibility = View.VISIBLE
+        if (!isRefresh) mostrarCargando("Cargando órdenes…")
         // Órdenes locales (Room) filtradas por cliente + órdenes del API
         scope.launch {
             val localOrdenes = db.orderDao().getAllOrders()
@@ -211,13 +222,14 @@ class OrdenesClienteActivity : AppCompatActivity() {
         if (id != cargaActual || isFinishing || isDestroyed) return
         cargado = true
         todasLasOrdenes.clear()
+        // Sin señal: aviso fijo en pantalla (antes un Snackbar que desaparecía)
+        findViewById<View>(R.id.tvAvisoSinConexion).visibility = if (remotas == null) View.VISIBLE else View.GONE
         if (remotas != null) {
             val codigosServidor = remotas.map { it.numero }.toSet()
             todasLasOrdenes.addAll(remotas)
             todasLasOrdenes.addAll(locales.filter { it.estado == ESTADO_SIN_ENVIAR && it.numero !in codigosServidor })
         } else {
             todasLasOrdenes.addAll(locales)
-            Snackbar.make(findViewById(R.id.swipeRefresh), "Sin conexión: se muestran las copias del teléfono", Snackbar.LENGTH_LONG).show()
         }
         findViewById<View>(R.id.lyt_loading).visibility = View.GONE
         actualizarBotonEliminarTodo()
@@ -229,10 +241,13 @@ class OrdenesClienteActivity : AppCompatActivity() {
         val total = items.size
         val monto = items.sumOf { it.monto.replace(",", "").trim().toDoubleOrNull() ?: 0.0 }
 
-        // Línea fija de total: conteo bajo el título del rango y Σ en verde a la derecha
+        // Línea fija de total: conteo bajo el título del rango y el monto a la derecha
         findViewById<TextView>(R.id.tv_total_ordenes).text =
             "$total orden${if (total == 1) "" else "es"}"
-        findViewById<TextView>(R.id.tv_monto_total).text = "Σ C$ ${fmt.format(monto)}"
+        findViewById<TextView>(R.id.tv_monto_total).apply {
+            text = "C$ ${fmt.format(monto)}"
+            contentDescription = "Total C$ ${fmt.format(monto)}"
+        }
 
         val rv = findViewById<RecyclerView>(R.id.rv_ordenes)
         if (items.isEmpty()) {
@@ -274,11 +289,8 @@ class OrdenesClienteActivity : AppCompatActivity() {
             val locales = idsLocales.size
             if (locales == 0) return@setOnClickListener
             MaterialAlertDialogBuilder(this)
-                .setTitle("Eliminar todo")
-                .setMessage(
-                    if (locales == 1) "¿Eliminar 1 orden local?"
-                    else "¿Eliminar $locales órdenes locales?"
-                )
+                .setTitle(if (locales == 1) "¿Eliminar 1 orden del teléfono?" else "¿Eliminar $locales órdenes del teléfono?")
+                .setMessage("Se borran las copias guardadas en este teléfono. Esta acción no se puede deshacer.")
                 .setPositiveButton("Eliminar") { _, _ ->
                     scope.launch {
                         // Con codCliente solo se borran las órdenes de ese cliente;
@@ -289,6 +301,7 @@ class OrdenesClienteActivity : AppCompatActivity() {
                             todasLasOrdenes.removeAll { it.id != -1L }
                             actualizarBotonEliminarTodo()
                             filtrar()
+                            avisar(if (locales == 1) "Orden eliminada" else "$locales órdenes eliminadas")
                         }
                     }
                 }
@@ -299,8 +312,8 @@ class OrdenesClienteActivity : AppCompatActivity() {
 
     private fun eliminarOrden(orden: ItemPedidoCliente) {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Eliminar orden")
-            .setMessage("¿Eliminar ${orden.numero}?")
+            .setTitle("¿Eliminar la orden ${orden.numero}?")
+            .setMessage("Se borra la copia guardada en este teléfono. Esta acción no se puede deshacer.")
             .setPositiveButton("Eliminar") { _, _ ->
                 scope.launch {
                     db.orderDao().deleteOrderById(orden.id)
@@ -308,11 +321,17 @@ class OrdenesClienteActivity : AppCompatActivity() {
                         todasLasOrdenes.removeAll { it.numero == orden.numero && it.id == orden.id }
                         actualizarBotonEliminarTodo()
                         filtrar()
+                        avisar("Orden ${orden.numero} eliminada")
                     }
                 }
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    private fun avisar(mensaje: String) {
+        if (isFinishing || isDestroyed) return
+        Snackbar.make(findViewById(R.id.swipeRefresh), mensaje, Snackbar.LENGTH_SHORT).show()
     }
 
     private suspend fun orderEntityToItem(order: OrderEntity): ItemPedidoCliente {
@@ -364,7 +383,7 @@ class OrdenesClienteActivity : AppCompatActivity() {
 
     private fun cargarParaEditar(orden: ItemPedidoCliente) {
         val loading = findViewById<View>(R.id.lyt_loading)
-        loading.visibility = View.VISIBLE
+        mostrarCargando("Abriendo pedido ${orden.numero}…")
         fun falla(mensaje: String) {
             if (isFinishing || isDestroyed) return
             loading.visibility = View.GONE

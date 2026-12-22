@@ -60,8 +60,13 @@ class OrderPrintActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@cargar
             if (order != null && items.isNotEmpty()) mostrarVista(order, items)
             else {
-                android.widget.Toast.makeText(this, "No se pudo cargar el pedido", android.widget.Toast.LENGTH_SHORT).show()
-                finish()
+                // Error visible y explicado (antes un Toast pasajero y la pantalla se cerraba sola)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle("No se pudo cargar el pedido")
+                    .setMessage("No está en el servidor ni guardado en este teléfono. Revisa la conexión e inténtalo de nuevo.")
+                    .setPositiveButton("OK") { _, _ -> finish() }
+                    .setOnCancelListener { finish() }
+                    .show()
             }
         }
     }
@@ -96,6 +101,9 @@ class OrderPrintActivity : AppCompatActivity() {
         agregarTotal("TOTAL", "C$ ${fmt.format(order.total)}", true)
 
         binding.txtTotal.text = "C$ ${fmt.format(order.total)}"
+        binding.lytCargando.visibility = View.GONE
+        binding.lytTicket.visibility = View.VISIBLE
+        binding.btnPrint.isEnabled = true
         binding.btnPrint.setOnClickListener { printOrder() }
     }
 

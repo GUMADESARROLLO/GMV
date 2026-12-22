@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fila de orden dentro del grupo del día (lista agrupada; el fondo lo pone OrdenesAdapter según
+     la posición: bg_orden_grupo_solo/arriba/medio/abajo).
+     Arriba: cliente y debajo código del cliente · código de la orden. Abajo: estado y hora a la izquierda; valor de la orden en verde a la derecha;
+     acciones editar/eliminar de 48dp solo cuando aplican. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardOrden"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_orden_grupo_solo"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="4dp">
+
+    <!-- Cliente (lo que identifica la orden para el vendedor) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/tvOrdenCliente"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp"
+            tools:text="Farmacia Nazareth" />
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="8dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/umk_ink_muted" />
+    </LinearLayout>
+
+    <!-- Código del cliente · código de la orden -->
+    <TextView
+        android:id="@+id/tvOrdenCodigos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:paddingEnd="8dp"
+        android:textColor="@color/umk_ink_muted"
+        android:textSize="13sp"
+        tools:text="Cód. 01234 · Orden F10-LTRDDTZFY" />
+
+    <!-- Estado · detalle · acciones -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvOrdenEstado"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_chip_pill"
+            android:backgroundTint="@color/status_pending_bg"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:textColor="@color/status_pending_text"
+            android:textFontWeight="600"
+            android:textSize="12sp"
+            tools:text="Pendiente" />
+
+        <TextView
+            android:id="@+id/tvOrdenDetalle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/umk_ink_muted"
+            android:textSize="13sp"
+            tools:text="16:03" />
+
+        <TextView
+            android:id="@+id/tvOrdenMonto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/umk_success"
+            android:textFontWeight="700"
+            android:textSize="16sp"
+            tools:text="C$ 2,769.24" />
+
+        <ImageButton
+            android:id="@+id/btnOrdenEditar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Editar pedido"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_edit_pedido"
+            app:tint="@color/umk_royal"
+            tools:visibility="visible" />
+
+        <ImageButton
+            android:id="@+id/btnOrdenEliminar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Eliminar orden"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_trash"
+            app:tint="@color/umk_danger"
+            tools:visibility="visible" />
+    </LinearLayout>
+</LinearLayout>

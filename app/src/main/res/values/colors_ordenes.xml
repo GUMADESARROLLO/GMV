@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores propios de la pantalla Órdenes (no compartidos). -->
+<resources>
+    <!-- Velo de carga: umk_mist (#F2F5FA) al 70 % para que la lista se intuya detrás -->
+    <color name="ordenes_velo_carga">#B3F2F5FA</color>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lista agrupada de Órdenes: última fila del día (esquinas abajo). Borde superior subido 1dp. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="-1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/umk_paper" />
+            <corners
+                android:bottomLeftRadius="20dp"
+                android:bottomRightRadius="20dp"
+                android:topLeftRadius="0dp"
+                android:topRightRadius="0dp" />
+            <stroke android:width="1dp" android:color="@color/umk_line" />
+        </shape>
+    </item>
+</layer-list>

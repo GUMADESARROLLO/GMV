@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lista agrupada de Órdenes: fila intermedia. El borde superior se sube 1dp para no duplicar
+     el separador de la fila anterior. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="-1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/umk_paper" />
+            <stroke android:width="1dp" android:color="@color/umk_line" />
+        </shape>
+    </item>
+</layer-list>

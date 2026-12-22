@@ -15,6 +15,8 @@ import com.unimarksa.gmv.tools.BarrasSistema
 import com.unimarksa.gmv.tools.PedidoCargador
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /** Productos y total de un pedido, con opción de imprimir el comprobante. */
@@ -29,6 +31,7 @@ class OrderDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityOrderDetailBinding
     private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
+    private val fechaFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -36,12 +39,10 @@ class OrderDetailActivity : AppCompatActivity() {
         binding = ActivityOrderDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        BarrasSistema.aplicar(this, R.color.umk_paper)
+        BarrasSistema.aplicar(this, R.color.umk_mist)
 
         binding.btnBack.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        // Solo productos y total: los datos del pedido y la nota no se muestran
-        binding.cardOrderInfo.visibility = View.GONE
-        binding.cardObservaciones.visibility = View.GONE
+        // Productos y total; el header dice qué pedido es (n.º, cliente y fecha)
         binding.btnPrint.visibility = View.GONE
 
         val codigo = intent.getStringExtra(EXTRA_CODIGO)
@@ -65,25 +66,33 @@ class OrderDetailActivity : AppCompatActivity() {
         binding.cardTotal.visibility = View.VISIBLE
         binding.btnPrint.visibility = View.VISIBLE
 
-        binding.tvItemsTitle.text = "ARTÍCULOS (${items.size})"
+        // Wayfinding: qué pedido es y de quién
+        binding.tvTitulo.text = if (order.codigo.isNotBlank()) "Pedido N° ${order.codigo}" else "Pedido sin enviar"
+        binding.tvSubtitulo.text = listOf(order.clienteNombre.trim(), fechaFmt.format(Date(order.fechaCreacion)))
+            .filter { it.isNotBlank() }.joinToString(" · ")
+        binding.tvSubtitulo.visibility = View.VISIBLE
+
+        binding.tvItemsTitle.text = "${items.size} artículo${if (items.size == 1) "" else "s"}"
         binding.lytItems.removeAllViews()
         val inflater = LayoutInflater.from(this)
 
-        for (item in items) {
-            val row = inflater.inflate(R.layout.item_summary_product, binding.lytItems, false)
-            row.findViewById<TextView>(R.id.tv_item_name).text = item.nombre
-            row.findViewById<TextView>(R.id.tv_item_sku).text = item.codArticulo
-            row.findViewById<TextView>(R.id.tv_item_qty).text = "x${item.cantidad}"
-            row.findViewById<TextView>(R.id.tv_item_price).text = "C$ ${fmt.format(item.precio)}"
-            row.findViewById<TextView>(R.id.tv_item_subtotal).text = "C$ ${fmt.format(item.lineaSubtotal)}"
-            val tvBonif = row.findViewById<TextView>(R.id.tv_item_bonificado)
-            if (!item.bonificado.isNullOrBlank()) {
-                tvBonif.text = "| ${item.bonificado}"
-                tvBonif.visibility = View.VISIBLE
-            } else {
-                tvBonif.visibility = View.GONE
-            }
-            (row.findViewById<View>(R.id.tv_item_image).parent as? View)?.visibility = View.GONE
+        items.forEachIndexed { i, item ->
+            val row = inflater.inflate(R.layout.item_orden_linea, binding.lytItems, false)
+            row.findViewById<View>(R.id.vLineaSeparador).visibility = if (i == 0) View.GONE else View.VISIBLE
+            val subtotal = "C$ ${fmt.format(item.lineaSubtotal)}"
+            val detalle = listOf(item.codArticulo.trim(), "${item.cantidad} × C$ ${fmt.format(item.precio)}")
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            row.findViewById<TextView>(R.id.tvLineaNombre).text = item.nombre
+            row.findViewById<TextView>(R.id.tvLineaSubtotal).text = subtotal
+            row.findViewById<TextView>(R.id.tvLineaDetalle).text = detalle
+            val tvBonif = row.findViewById<TextView>(R.id.tvLineaBonificado)
+            val bonif = item.bonificado?.trim().orEmpty()
+            tvBonif.visibility = if (bonif.isNotEmpty()) View.VISIBLE else View.GONE
+            tvBonif.text = "Bonificación $bonif"
+            row.contentDescription = listOf(
+                item.nombre, "${item.cantidad} a C$ ${fmt.format(item.precio)}", subtotal,
+                if (bonif.isNotEmpty()) "bonificación $bonif" else ""
+            ).filter { it.isNotBlank() }.joinToString(", ")
             binding.lytItems.addView(row)
         }
 
