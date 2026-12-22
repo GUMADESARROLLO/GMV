@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Anular recibo por número (lanzado desde el header de Recibos) -->
+<!-- Anular recibo por número (lanzado desde el header de Recibos).
+     Validación en línea bajo cada campo (antes Toast "Falta datos por completar");
+     lo escrito se conserva si el diálogo se cierra sin anular. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -12,16 +14,17 @@
         android:id="@+id/id_title_frm"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Anular recibo"
+        android:accessibilityHeading="true"
+        android:text="Anular recibo por número"
         android:textColor="@color/umk_ink"
-        android:textFontWeight="800"
+        android:textFontWeight="700"
         android:textSize="18sp" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Indique el número y la fecha del recibo a anular."
+        android:text="Úsalo si el recibo no aparece en el listado. La anulación no se puede deshacer."
         android:textColor="@color/umk_ink_muted"
         android:textSize="14sp" />
 
@@ -32,8 +35,8 @@
         android:labelFor="@+id/edt_cantidad_vineta"
         android:text="Número de recibo"
         android:textColor="@color/umk_ink_soft"
-        android:textFontWeight="700"
-        android:textSize="13sp" />
+        android:textFontWeight="600"
+        android:textSize="14sp" />
 
     <EditText
         android:id="@+id/edt_cantidad_vineta"
@@ -43,12 +46,25 @@
         android:background="@drawable/bg_input_dark"
         android:fontFeatureSettings="tnum"
         android:hint="Ej. 22357"
+        android:imeOptions="actionDone"
         android:importantForAutofill="no"
         android:inputType="number"
+        android:maxLength="10"
         android:paddingHorizontal="14dp"
         android:textColor="@color/umk_ink"
         android:textColorHint="@color/umk_ink_muted"
         android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/tvErrorNumero"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:accessibilityLiveRegion="polite"
+        android:text="Escribe el número del recibo"
+        android:textColor="@color/umk_danger"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <TextView
         android:layout_width="wrap_content"
@@ -56,18 +72,22 @@
         android:layout_marginTop="12dp"
         android:text="Fecha del recibo"
         android:textColor="@color/umk_ink_soft"
-        android:textFontWeight="700"
-        android:textSize="13sp" />
+        android:textFontWeight="600"
+        android:textSize="14sp" />
 
+    <!-- Toda la fila abre el calendario -->
     <LinearLayout
         android:id="@+id/lyt_fecha_anular"
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/bg_input_dark"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="14dp">
+        android:paddingHorizontal="14dp">
 
         <ImageView
             android:layout_width="18dp"
@@ -79,19 +99,25 @@
         <TextView
             android:id="@+id/id_text_recibo"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:contentDescription="Seleccionar fecha del recibo"
-            android:focusable="true"
             android:fontFeatureSettings="tnum"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="8dp"
-            android:text="0000-00-00"
-            android:textColor="@color/umk_ink"
+            android:text="Elegir fecha"
+            android:textColor="@color/umk_ink_muted"
             android:textSize="15sp" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvErrorFecha"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:accessibilityLiveRegion="polite"
+        android:text="Elige la fecha del recibo"
+        android:textColor="@color/umk_danger"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -110,7 +136,7 @@
             android:text="Cancelar"
             android:textAllCaps="false"
             android:textColor="@color/umk_ink"
-            android:textFontWeight="700"
+            android:textFontWeight="600"
             android:textSize="15sp"
             app:cornerRadius="14dp"
             app:strokeColor="@color/umk_line" />
@@ -124,10 +150,10 @@
             android:backgroundTint="@color/umk_danger"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="Anular"
+            android:text="Anular recibo"
             android:textAllCaps="false"
             android:textColor="@color/umk_paper"
-            android:textFontWeight="700"
+            android:textFontWeight="600"
             android:textSize="15sp"
             app:cornerRadius="14dp" />
     </LinearLayout>

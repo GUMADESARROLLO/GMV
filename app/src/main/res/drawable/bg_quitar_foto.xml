@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Círculo oscuro translúcido de 32dp centrado en un área de toque de 48dp, para "Quitar foto"
+     sobre una miniatura. Quitar una foto aún no subida no es destructivo, así que no va en rojo. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="8dp">
+    <shape android:shape="oval">
+        <solid android:color="@color/umk_velo_pastilla" />
+    </shape>
+</inset>

@@ -1,95 +1,214 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Comprobantes de un recibo — mismo lenguaje que Recibos: fondo claro, header con botón
+     circular de 48dp y título que dice de qué recibo se trata. Acción principal (subir) en azul rey. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:fitsSystemWindows="true"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_surface"
-    android:orientation="vertical">
+    android:background="@color/umk_mist"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    tools:context=".activities.AdjuntarComprobanteActivity">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <!-- Header -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/brand_primary"
-        app:navigationIcon="@drawable/ic_arrow_back_white"
-        app:title="Adjuntar Comprobante"
-        app:titleTextColor="@android:color/white" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="72dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_boton_circular"
+            android:contentDescription="Regresar"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_arrow_left"
+            app:tint="@color/umk_ink" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTitulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:letterSpacing="-0.01"
+                android:maxLines="1"
+                android:text="Comprobantes"
+                android:textColor="@color/umk_ink"
+                android:textFontWeight="700"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/tvSubtitulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="Recibo"
+                android:textColor="@color/umk_ink_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Fotos del comprobante"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
+            <!-- Conteo: guardados / por subir -->
             <TextView
                 android:id="@+id/tvCounter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="0 fotos seleccionadas"
-                android:textColor="@color/text_hint_new"
-                android:textSize="12sp" />
+                android:layout_marginStart="4dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="Sin comprobantes"
+                android:textColor="@color/umk_ink_soft"
+                android:textSize="14sp" />
+
+            <!-- Estado vacío / carga / error -->
+            <LinearLayout
+                android:id="@+id/lytVacio"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_tarjeta_perfil"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="32dp">
+
+                <ImageView
+                    android:id="@+id/ivVacio"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/bg_icono_tile"
+                    android:backgroundTint="@color/umk_royal_tint"
+                    android:importantForAccessibility="no"
+                    android:padding="14dp"
+                    android:src="@drawable/ic_attach_file"
+                    app:tint="@color/umk_royal" />
+
+                <TextView
+                    android:id="@+id/tvVacioTitulo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:gravity="center"
+                    android:text="Buscando comprobantes…"
+                    android:textColor="@color/umk_ink"
+                    android:textFontWeight="700"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/tvVacioSubtitulo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Agrega fotos del depósito o la transferencia de este recibo."
+                    android:textColor="@color/umk_ink_muted"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvFotos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:nestedScrollingEnabled="false"
-                android:clipToPadding="false" />
+                android:layout_marginTop="8dp"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Acciones fijas abajo -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:background="@drawable/bg_panel_inferior"
+        android:orientation="vertical"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="20dp"
-        android:gravity="center_vertical">
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAgregar"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="6dp"
-            android:text="Agregar fotos"
-            android:textAllCaps="false"
-            android:textSize="13sp"
-            app:cornerRadius="12dp"
-            app:icon="@drawable/ic_add"
-            app:iconGravity="textStart" />
+        <!-- Progreso de subida en pantalla (antes ProgressDialog bloqueante) -->
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progresoSubida"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:visibility="gone"
+            app:indicatorColor="@color/umk_royal"
+            app:trackColor="@color/umk_royal_tint"
+            app:trackCornerRadius="2dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSubir"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:layout_marginStart="6dp"
-            android:enabled="false"
-            android:text="Subir"
-            android:textAllCaps="false"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:cornerRadius="12dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAgregar"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Agregar fotos"
+                android:textAllCaps="false"
+                android:textColor="@color/umk_royal"
+                android:textFontWeight="600"
+                android:textSize="15sp"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_add"
+                app:iconGravity="textStart"
+                app:iconTint="@color/umk_royal"
+                app:strokeColor="@color/umk_line" />
+
+            <!-- Sin backgroundTint fijo: el tema (primary = umk_royal) da el estado deshabilitado -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSubir"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:enabled="false"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Subir"
+                android:textAllCaps="false"
+                android:textFontWeight="600"
+                android:textSize="15sp"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

@@ -15,8 +15,8 @@ import java.util.Locale
 
 /**
  * Recibos agrupados por día (mismo patrón que [ReporteFacturaAdapter]): un encabezado por fecha
- * (HOY / AYER / LUN 22 NOV) con la cantidad de recibos y el Σ del día sin anulados, seguido de sus
- * recibos. Días más recientes primero.
+ * (Hoy / Ayer / Lun 22 nov, en oración) con la cantidad de recibos y el total del día sin anulados,
+ * seguido de sus recibos. Días más recientes primero.
  *
  * [items] es la lista de la Activity; tras modificarla se llama [actualizar] para reagrupar
  * (eliminar un recibo puede dejar un día vacío y su encabezado debe desaparecer).
@@ -52,7 +52,7 @@ class ReporteReciboAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_reporte_dia, parent, false))
+        return if (viewType == TIPO_DIA) DiaVH(inflater.inflate(R.layout.item_recibo_dia, parent, false))
         else TarjetaEstado(inflater.inflate(R.layout.item_tarjeta_estado, parent, false))
     }
 
@@ -62,7 +62,7 @@ class ReporteReciboAdapter(
                 holder as DiaVH
                 holder.titulo.text = fila.titulo
                 holder.conteo.text = "${fila.cantidad} recibo${if (fila.cantidad == 1) "" else "s"}"
-                holder.total.text = "Σ C$ ${fmt.format(fila.total)}"
+                holder.total.text = "C$ ${fmt.format(fila.total)}"
                 holder.itemView.contentDescription =
                     "${fila.titulo}, ${holder.conteo.text}, total C$ ${fmt.format(fila.total)}"
             }
@@ -86,9 +86,7 @@ class ReporteReciboAdapter(
     private fun bindRecibo(holder: TarjetaEstado, item: ItemReporteRecibo) {
         val anulado = esAnulado(item)
 
-        // "00123 - NOMBRE - RUC J0310..." → "NOMBRE"
-        val nombre = item.nombreCliente.replace(Regex("^\\d+\\s*-\\s*"), "")
-            .replace(Regex("\\s+-\\s*RUC.*"), "").trim()
+        val nombre = nombreLimpio(item.nombreCliente)
         val codigo = item.codCliente.replace(Regex("[^\\d]"), "").ifEmpty { item.codCliente }
         val numero = item.recibo.replace("#", "").trim()
         val fecha = FechasRango.diaDe(item.fecha)?.let { FechasRango.FECHA_CORTA.format(it) } ?: item.fecha.trim()
@@ -126,7 +124,7 @@ class ReporteReciboAdapter(
         val salida = mutableListOf<Fila>()
         for ((dia, grupo) in FechasRango.agruparPorDia(items) { it.fecha }) {
             val totalDia = grupo.filterNot { esAnulado(it) }.sumOf { monto(it.orderTotal) }
-            salida += Fila.Dia(FechasRango.tituloDia(dia), grupo.size, totalDia)
+            salida += Fila.Dia(oracion(FechasRango.tituloDia(dia)), grupo.size, totalDia)
             grupo.forEach { salida += Fila.Recibo(it) }
         }
         return salida
@@ -135,6 +133,17 @@ class ReporteReciboAdapter(
     companion object {
         private const val TIPO_DIA = 0
         private const val TIPO_RECIBO = 1
+
+        private val ES = Locale("es")
+
+        /** "LUN 22 NOV" → "Lun 22 nov" (FechasRango es compartido y devuelve mayúsculas). */
+        private fun oracion(texto: String): String =
+            texto.lowercase(ES).replaceFirstChar { it.titlecase(ES) }
+
+        /** "00123 - NOMBRE - RUC J0310..." → "NOMBRE" (listado y detalle muestran lo mismo). */
+        fun nombreLimpio(raw: String): String =
+            raw.replace(Regex("^\\d+\\s*-\\s*"), "")
+                .replace(Regex("\\s+-\\s*RUC.*"), "").trim()
 
         fun esAnulado(item: ItemReporteRecibo): Boolean =
             item.status == "4" || item.status.contains("Anul", ignoreCase = true)

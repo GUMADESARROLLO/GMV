@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Recibos de colector — mismo lenguaje que Solicitudes / Perfil cliente:
-     fondo claro, header con botones circulares, tarjetas blancas con borde línea. -->
+<!-- Recibos enviados — mismo lenguaje que Solicitudes / Perfil cliente:
+     fondo claro, header con botones circulares de 48dp, tarjetas blancas con borde línea.
+     Las acciones (adjuntar / anular) viven en el detalle del recibo, no en cada fila. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -18,18 +19,19 @@
         <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
+            android:minHeight="72dp"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp">
 
             <ImageButton
                 android:id="@+id/btn_back"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_boton_circular"
                 android:contentDescription="Regresar"
-                android:padding="11dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 app:srcCompat="@drawable/ic_arrow_left"
                 app:tint="@color/umk_ink" />
@@ -39,22 +41,23 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="14dp"
                 android:layout_weight="1"
+                android:accessibilityHeading="true"
                 android:ellipsize="end"
                 android:letterSpacing="-0.01"
                 android:maxLines="1"
-                android:text="Recibos"
+                android:text="Recibos enviados"
                 android:textColor="@color/umk_ink"
-                android:textFontWeight="800"
+                android:textFontWeight="700"
                 android:textSize="20sp" />
 
-            <!-- Antes: ítem action_anular_recibo del menú de la toolbar -->
+            <!-- Anular un recibo que no aparece en el rango (por número y fecha) -->
             <ImageButton
                 android:id="@+id/btn_anular_recibo"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_boton_circular"
                 android:contentDescription="Anular recibo por número"
-                android:padding="11dp"
+                android:padding="13dp"
                 android:scaleType="fitCenter"
                 android:tooltipText="Anular recibo por número"
                 app:srcCompat="@drawable/ic_card_off"
@@ -179,9 +182,11 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_panel_inferior"
             android:gravity="center_vertical"
-            android:minHeight="48dp"
+            android:accessibilityLiveRegion="polite"
+            android:minHeight="56dp"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="6dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -193,11 +198,10 @@
                     android:id="@+id/tvResumenTitulo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.06"
-                    android:text="ÚLTIMOS 7 DÍAS"
+                    android:text="Últimos 7 días"
                     android:textColor="@color/umk_ink"
-                    android:textFontWeight="800"
-                    android:textSize="13sp" />
+                    android:textFontWeight="600"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/tvReceiptCount"
@@ -208,13 +212,13 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- Total sin anulados -->
+            <!-- Total cobrado (sin anulados) -->
             <TextView
                 android:id="@+id/tvTotalAmount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
-                android:text="Σ C$ 0.00"
+                android:text="C$ 0.00"
                 android:textColor="@color/umk_success"
                 android:textFontWeight="800"
                 android:textSize="17sp" />
@@ -245,11 +249,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
+                        android:accessibilityLiveRegion="polite"
                         android:orientation="vertical"
                         android:paddingVertical="48dp"
                         android:visibility="gone">
 
                         <ImageView
+                            android:id="@+id/ivEmptyIcono"
                             android:layout_width="56dp"
                             android:layout_height="56dp"
                             android:background="@drawable/bg_icono_tile"
@@ -266,7 +272,7 @@
                             android:layout_marginTop="14dp"
                             android:text="Sin recibos"
                             android:textColor="@color/umk_ink"
-                            android:textFontWeight="800"
+                            android:textFontWeight="700"
                             android:textSize="17sp" />
 
                         <TextView
@@ -278,6 +284,25 @@
                             android:text="No hay recibos en este rango de fechas"
                             android:textColor="@color/umk_ink_muted"
                             android:textSize="14sp" />
+
+                        <!-- Solo cuando la búsqueda falló -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnReintentar"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="16dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="24dp"
+                            android:text="Reintentar"
+                            android:textAllCaps="false"
+                            android:textColor="@color/umk_royal"
+                            android:textFontWeight="600"
+                            android:textSize="15sp"
+                            android:visibility="gone"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="@color/umk_line" />
                     </LinearLayout>
 
                     <androidx.recyclerview.widget.RecyclerView
@@ -302,7 +327,7 @@
             <LinearLayout
                 android:id="@+id/lytRangos"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_segmentado_track"
                 android:orientation="horizontal">
 
@@ -319,7 +344,7 @@
         android:id="@+id/lyt_loading"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#B3F2F5FA"
+        android:background="@color/velo_carga_recibos"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
@@ -340,6 +365,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
                 android:text="Buscando recibos…"
                 android:textColor="@color/umk_ink_soft"
                 android:textSize="14sp" />

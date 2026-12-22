@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Encabezado de día en Recibos: mismo formato que Facturación y Órdenes (texto sobre el fondo, sin franja),
+     día y cantidad a la izquierda; total cobrado del día (sin anulados) a la derecha. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="bottom"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingTop="20dp"
+    android:paddingEnd="4dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvDiaTitulo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="Hoy"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="700"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvDiaConteo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0 recibos"
+            android:textColor="@color/umk_ink_muted"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvDiaTotal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:text="C$ 0.00"
+        android:textColor="@color/umk_ink"
+        android:textFontWeight="600"
+        android:textSize="15sp" />
+</LinearLayout>
