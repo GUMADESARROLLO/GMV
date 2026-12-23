@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estado de una lista cuando no hay filas que mostrar: cargando, vacía, sin resultados o error.
+     Lo maneja tools/EstadoLista. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:accessibilityLiveRegion="polite"
+    android:background="@color/umk_mist"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="32dp"
+    android:paddingBottom="80dp">
+
+    <ProgressBar
+        android:id="@+id/progreso_estado"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:importantForAccessibility="no"
+        android:indeterminateTint="@color/umk_royal" />
+
+    <ImageView
+        android:id="@+id/iv_estado"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_cloud"
+        app:tint="@color/umk_silver" />
+
+    <TextView
+        android:id="@+id/tv_estado_titulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:textColor="@color/umk_ink"
+        android:textFontWeight="700"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tv_estado_detalle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textColor="@color/umk_ink_soft"
+        android:textSize="15sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_estado"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginTop="16dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingHorizontal="24dp"
+        android:text="Reintentar"
+        android:textAllCaps="false"
+        android:textColor="@color/umk_paper"
+        android:textFontWeight="600"
+        android:textSize="15sp"
+        android:visibility="gone"
+        app:backgroundTint="@color/umk_royal"
+        app:cornerRadius="14dp" />
+</LinearLayout>

@@ -73,37 +73,18 @@
         android:id="@+id/rv_articulos"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:paddingHorizontal="8dp"
         android:paddingTop="8dp"
-        android:paddingBottom="80dp"
+        android:paddingBottom="24dp"
         android:clipToPadding="false"
         android:scrollbars="none"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <LinearLayout
+    <include
         android:id="@+id/lyt_empty"
+        layout="@layout/include_estado_lista"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <ImageView
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/img_empty_history"
-            android:tint="@color/umk_line" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="No hay artículos disponibles"
-            android:textColor="@color/umk_ink"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-    </LinearLayout>
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

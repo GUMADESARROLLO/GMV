@@ -8,6 +8,8 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.core.content.ContextCompat
+import com.google.android.material.snackbar.Snackbar
 import com.unimarksa.gmv.R
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
@@ -20,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.unimarksa.gmv.models.ItemCliente
 import com.unimarksa.gmv.tools.ApiService
+import com.unimarksa.gmv.tools.Buscador
+import com.unimarksa.gmv.tools.EstadoLista
 import com.unimarksa.gmv.tools.Searchable
 
 class ClientesFragment : Fragment(), Searchable {
@@ -30,11 +34,9 @@ class ClientesFragment : Fragment(), Searchable {
 
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var recyclerView: RecyclerView
-    private lateinit var lytEmpty: View
-    private lateinit var progressBar: View
-    private lateinit var lytNoConnection: View
-    private lateinit var btRetry: View
+    private lateinit var estado: EstadoLista
     private var fullList: List<ItemCliente> = emptyList()
+    private var buscador = Buscador<ItemCliente>(emptyList()) { "" }
 
     /** Carritos pendientes por código de cliente: se leen de Room en una consulta, fuera del hilo principal. */
     private var carritos: Map<String, ResumenCarrito> = emptyMap()
@@ -53,29 +55,15 @@ class ClientesFragment : Fragment(), Searchable {
 
         swipeRefresh = view.findViewById(R.id.swipe_refresh)
         recyclerView = view.findViewById(R.id.recycler_view)
-        lytEmpty = view.findViewById(R.id.lyt_empty)
-        progressBar = lytEmpty.findViewById(R.id.progress_bar)
-        lytNoConnection = lytEmpty.findViewById(R.id.lyt_no_connection)
-        btRetry = lytEmpty.findViewById(R.id.bt_retry)
+        estado = EstadoLista(view.findViewById(R.id.lyt_empty), swipeRefresh) { cargarClientes() }
+        consultaActual = ""
 
         recyclerView.layoutManager = LinearLayoutManager(context)
+        swipeRefresh.setColorSchemeColors(ContextCompat.getColor(requireContext(), R.color.umk_royal))
+        swipeRefresh.setOnRefreshListener { cargarClientes() }
 
-        swipeRefresh.setOnRefreshListener {
-            cachedClientes = null
-            cargarClientes()
-        }
-
-        btRetry.setOnClickListener {
-            cargarClientes()
-        }
-
-        if (cachedClientes == null) {
-            mostrarCargando()
-            cargarClientes()
-        } else {
-            fullList = cachedClientes!!
-            mostrarClientes(fullList)
-        }
+        val guardados = cachedClientes
+        if (guardados.isNullOrEmpty()) cargarClientes() else usar(guardados)
     }
 
     override fun onResume() {
@@ -92,85 +80,76 @@ class ClientesFragment : Fragment(), Searchable {
             }.associateBy { it.clienteCodigo }
             if (nuevos == carritos) return@launch // nada cambió: no se redibuja la lista
             carritos = nuevos
-            if (fullList.isNotEmpty() && swipeRefresh.visibility == View.VISIBLE) onSearchQuery(consultaActual)
+            if (fullList.isNotEmpty() && swipeRefresh.visibility == View.VISIBLE) {
+                // Se conserva la posición: el vendedor vuelve a donde estaba
+                val posicion = recyclerView.layoutManager?.onSaveInstanceState()
+                mostrarClientes()
+                recyclerView.layoutManager?.onRestoreInstanceState(posicion)
+            }
         }
     }
 
     override fun onSearchQuery(query: String) {
+        if (query == consultaActual) return // sin cambios: no se pierde la posición
         consultaActual = query
-        if (!::recyclerView.isInitialized) return
-        if (query.isEmpty()) {
-            mostrarClientes(fullList)
-            return
-        }
-        val filtrados = fullList.filter {
-            it.nombre.lowercase().contains(query) ||
-            it.codCliente.lowercase().contains(query)
-        }
-        if (filtrados.isEmpty()) {
-            mostrarVacioConTexto()
-        } else {
-            mostrarClientes(filtrados)
-        }
+        if (view == null || fullList.isEmpty()) return // aún cargando: se aplica al terminar
+        mostrarClientes()
     }
 
-    private fun mostrarCargando() {
-        swipeRefresh.visibility = View.GONE
-        lytEmpty.visibility = View.VISIBLE
-        progressBar.visibility = View.VISIBLE
-        lytNoConnection.visibility = View.GONE
-    }
-
-    private fun mostrarVacioConTexto() {
-        swipeRefresh.visibility = View.GONE
-        lytEmpty.visibility = View.VISIBLE
-        progressBar.visibility = View.GONE
-        lytNoConnection.visibility = View.VISIBLE
-    }
-
+    /** Al actualizar, la lista anterior sigue visible; solo se reemplaza si la carga funciona. */
     private fun cargarClientes() {
-        mostrarCargando()
+        if (fullList.isEmpty()) estado.cargando("Cargando clientes…")
         ApiService.fetchClientes(
             onResult = { clientes ->
                 cachedClientes = clientes
-                fullList = clientes
-                if (clientes.isEmpty()) {
-                    mostrarVacioConTexto()
-                } else {
-                    mostrarClientes(clientes)
+                if (view != null) {
+                    swipeRefresh.isRefreshing = false
+                    usar(clientes)
                 }
             },
-            onError = { _ ->
-                mostrarVacioConTexto()
+            onError = {
+                if (view != null) {
+                    swipeRefresh.isRefreshing = false
+                    if (fullList.isEmpty()) estado.sinConexion("No se pudieron cargar los clientes")
+                    else Snackbar.make(requireView(), "No se pudo actualizar. Ves la última lista cargada.", Snackbar.LENGTH_LONG).show()
+                }
             }
         )
+    }
+
+    private fun usar(clientes: List<ItemCliente>) {
+        fullList = clientes
+        buscador = Buscador(clientes) { "${it.nombre} ${it.codCliente}" }
+        mostrarClientes()
     }
 
     /**
      * Clientes con carrito pendiente primero (sección propia, más reciente arriba) y luego el resto.
      * Partición O(n) en memoria con búsqueda O(1) en el mapa: no agrega costo perceptible al filtrar.
      */
-    private fun mostrarClientes(clientes: List<ItemCliente>) {
-        swipeRefresh.visibility = View.VISIBLE
-        lytEmpty.visibility = View.GONE
-        swipeRefresh.isRefreshing = false
+    private fun mostrarClientes() {
+        if (fullList.isEmpty()) {
+            estado.vacia("Sin clientes", "Tu ruta no tiene clientes asignados.")
+            return
+        }
+        val clientes = if (consultaActual.isBlank()) fullList else buscador.buscar(consultaActual)
+        if (clientes.isEmpty()) {
+            estado.sinResultados(consultaActual)
+            return
+        }
+        estado.mostrarLista()
         val ctx = requireContext()
-        if (carritos.isEmpty()) {
-            recyclerView.adapter = ClientesAdapter(clientes, ctx)
-            return
-        }
         val (conCarrito, resto) = clientes.partition { carritos.containsKey(it.codCliente) }
-        if (conCarrito.isEmpty()) {
-            recyclerView.adapter = ClientesAdapter(clientes, ctx, carritos)
-            return
+        val adapter = ConcatAdapter()
+        if (conCarrito.isNotEmpty()) {
+            val ordenados = conCarrito.sortedByDescending { carritos[it.codCliente]?.fechaCreacion ?: 0L }
+            adapter.addAdapter(SeccionAdapter("Con carrito pendiente"))
+            adapter.addAdapter(ClientesAdapter(ordenados, ctx, carritos))
         }
-        val ordenados = conCarrito.sortedByDescending { carritos[it.codCliente]?.fechaCreacion ?: 0L }
-        val n = ordenados.size
-        recyclerView.adapter = ConcatAdapter(
-            SeccionAdapter("CON CARRITO PENDIENTE ($n)"),
-            ClientesAdapter(ordenados, ctx, carritos),
-            SeccionAdapter("TODOS LOS CLIENTES"),
-            ClientesAdapter(resto, ctx, carritos)
-        )
+        if (resto.isNotEmpty()) {
+            if (conCarrito.isNotEmpty()) adapter.addAdapter(SeccionAdapter("Los demás clientes"))
+            adapter.addAdapter(ClientesAdapter(resto, ctx))
+        }
+        recyclerView.adapter = adapter
     }
 }

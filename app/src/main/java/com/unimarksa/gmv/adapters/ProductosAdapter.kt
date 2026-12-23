@@ -6,13 +6,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.cardview.widget.CardView
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.squareup.picasso.Picasso
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.activities.ProductDetailActivity
 import com.unimarksa.gmv.models.ItemProducto
+import com.unimarksa.gmv.tools.Buscador
+import com.unimarksa.gmv.tools.FotoProducto
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -27,28 +27,28 @@ class ProductosAdapter(
     private val permitePedido: Boolean = false
 ) : RecyclerView.Adapter<ProductosAdapter.ViewHolder>() {
 
+    private val buscador by lazy { Buscador(originalItems) { "${it.nombre} ${it.codArticulo}" } }
+    private val formato = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
+
     fun filter(query: String) {
-        val q = query.trim().lowercase(Locale.ROOT)
+        val visibles = if (query.isBlank()) originalItems else buscador.buscar(query)
         items.clear()
-        if (q.isEmpty()) {
-            items.addAll(originalItems)
-        } else {
-            items.addAll(originalItems.filter {
-                it.nombre.lowercase(Locale.ROOT).contains(q) ||
-                it.codArticulo.lowercase(Locale.ROOT).contains(q)
-            })
-        }
+        items.addAll(visibles)
         notifyDataSetChanged()
     }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val card: CardView = view as CardView
         val productName: TextView = view.findViewById(R.id.product_name)
         val idSku: TextView = view.findViewById(R.id.id_cod_articulo)
         val idCantItem: TextView = view.findViewById(R.id.id_Cant_item)
         val productPrice: TextView = view.findViewById(R.id.product_price)
         val categoryImage: ImageView = view.findViewById(R.id.category_image)
-        val rvBonificados: RecyclerView = view.findViewById(R.id.rv_bonificados)
+        val bonificados: ViewGroup = view.findViewById(R.id.grupo_bonificados)
+
+        init {
+            // La foto y el efecto al tocar respetan las esquinas de la tarjeta
+            view.clipToOutline = true
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -63,27 +63,27 @@ class ProductosAdapter(
         holder.idSku.text = item.codArticulo
         val cantidadFormateada = formatNumero(item.cantidad)
         holder.idCantItem.text = if (!item.und.isNullOrBlank()) "$cantidadFormateada [${item.und}]" else cantidadFormateada
+        // Sin existencia: rojo, igual que en el detalle
+        val sinExistencia = (item.cantidad.replace(",", "").toDoubleOrNull() ?: 0.0) <= 0
+        holder.idCantItem.setTextColor(ContextCompat.getColor(holder.itemView.context,
+            if (sinExistencia) R.color.umk_danger else R.color.umk_royal))
         holder.productPrice.text = "C$ ${formatNumero(item.precio)}"
 
         val partes = if (!item.bonificado.isNullOrBlank()) {
             item.bonificado!!.split(",").map { it.trim() }.filter { it.isNotEmpty() && it != "0" && it != "0.00" }
         } else emptyList()
 
-        if (partes.isNotEmpty()) {
-            val ctx = holder.itemView.context
-            holder.rvBonificados.layoutManager = GridLayoutManager(ctx, 6)
-            holder.rvBonificados.adapter = BonificadosAdapter(partes)
-            holder.rvBonificados.visibility = View.VISIBLE
-        } else {
-            holder.rvBonificados.visibility = View.GONE
+        holder.bonificados.visibility = if (partes.isEmpty()) View.GONE else View.VISIBLE
+        pintarBonificados(holder.bonificados, partes)
+
+        holder.itemView.contentDescription = buildString {
+            append(item.nombre).append(". Precio ").append(holder.productPrice.text)
+            append(if (sinExistencia) ". Sin existencia" else ". Existencia $cantidadFormateada ${item.und.orEmpty()}")
+            if (partes.isNotEmpty()) append(". Bonifica ").append(partes.joinToString(", "))
+            append(". Código ").append(item.codArticulo)
         }
 
-        Picasso.get()
-            .load(item.imagenUrl)
-            .placeholder(R.drawable.img_empty_history)
-            .resize(250, 250)
-            .centerCrop()
-            .into(holder.categoryImage)
+        FotoProducto.cargar(holder.categoryImage, item.imagenUrl)
 
         holder.itemView.setOnClickListener {
             val intent = Intent(holder.itemView.context, ProductDetailActivity::class.java)
@@ -95,10 +95,19 @@ class ProductosAdapter(
 
     override fun getItemCount() = items.size
 
+    /** Una etiqueta por bonificado; reutiliza las que ya tiene la fila al desplazarse. */
+    private fun pintarBonificados(grupo: ViewGroup, partes: List<String>) {
+        while (grupo.childCount > partes.size) grupo.removeViewAt(grupo.childCount - 1)
+        while (grupo.childCount < partes.size) {
+            LayoutInflater.from(grupo.context).inflate(R.layout.item_bonificado_tag, grupo, true)
+        }
+        partes.forEachIndexed { i, texto -> (grupo.getChildAt(i) as TextView).text = texto }
+    }
+
     private fun formatNumero(valor: String): String {
         return try {
             val num = valor.replace(",", "").toDouble()
-            DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US)).format(num)
+            formato.format(num)
         } catch (_: NumberFormatException) {
             valor
         }

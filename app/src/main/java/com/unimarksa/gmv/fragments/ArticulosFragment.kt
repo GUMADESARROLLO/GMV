@@ -4,14 +4,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.snackbar.Snackbar
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.adapters.ProductosAdapter
 import com.unimarksa.gmv.models.ItemProducto
 import com.unimarksa.gmv.tools.ApiService
+import com.unimarksa.gmv.tools.Buscador
+import com.unimarksa.gmv.tools.EstadoLista
 import com.unimarksa.gmv.tools.Searchable
 
 class ArticulosFragment : Fragment(), Searchable {
@@ -22,11 +26,10 @@ class ArticulosFragment : Fragment(), Searchable {
 
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var recyclerView: RecyclerView
-    private lateinit var lytEmpty: View
-    private lateinit var progressBar: View
-    private lateinit var lytNoConnection: View
-    private lateinit var btRetry: View
+    private lateinit var estado: EstadoLista
     private var fullList: List<ItemProducto> = emptyList()
+    private var buscador = Buscador<ItemProducto>(emptyList()) { "" }
+    private var consultaActual = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -41,84 +44,62 @@ class ArticulosFragment : Fragment(), Searchable {
 
         swipeRefresh = view.findViewById(R.id.swipe_refresh)
         recyclerView = view.findViewById(R.id.recycler_view)
-        lytEmpty = view.findViewById(R.id.lyt_empty)
-        progressBar = lytEmpty.findViewById(R.id.progress_bar)
-        lytNoConnection = lytEmpty.findViewById(R.id.lyt_no_connection)
-        btRetry = lytEmpty.findViewById(R.id.bt_retry)
+        estado = EstadoLista(view.findViewById(R.id.lyt_empty), swipeRefresh) { cargarProductos() }
+        consultaActual = ""
 
         recyclerView.layoutManager = LinearLayoutManager(context)
+        swipeRefresh.setColorSchemeColors(ContextCompat.getColor(requireContext(), R.color.umk_royal))
+        swipeRefresh.setOnRefreshListener { cargarProductos() }
 
-        swipeRefresh.setOnRefreshListener {
-            cachedProductos = null
-            cargarProductos()
-        }
-
-        btRetry.setOnClickListener {
-            cargarProductos()
-        }
-
-        if (cachedProductos == null) {
-            mostrarCargando()
-            cargarProductos()
-        } else {
-            fullList = cachedProductos!!
-            mostrarProductos(fullList)
-        }
+        val guardados = cachedProductos
+        if (guardados.isNullOrEmpty()) cargarProductos() else usar(guardados)
     }
 
     override fun onSearchQuery(query: String) {
-        if (!::recyclerView.isInitialized) return
-        if (query.isEmpty()) {
-            mostrarProductos(fullList)
-            return
-        }
-        val filtrados = fullList.filter {
-            it.nombre.lowercase().contains(query) ||
-            it.codArticulo.lowercase().contains(query)
-        }
-        if (filtrados.isEmpty()) {
-            mostrarVacioConTexto()
-        } else {
-            mostrarProductos(filtrados)
-        }
+        if (query == consultaActual) return // sin cambios: no se pierde la posición
+        consultaActual = query
+        if (view == null || fullList.isEmpty()) return // aún cargando: se aplica al terminar
+        mostrarProductos()
     }
 
-    private fun mostrarCargando() {
-        swipeRefresh.visibility = View.GONE
-        lytEmpty.visibility = View.VISIBLE
-        progressBar.visibility = View.VISIBLE
-        lytNoConnection.visibility = View.GONE
-    }
-
-    private fun mostrarVacioConTexto() {
-        swipeRefresh.visibility = View.GONE
-        lytEmpty.visibility = View.VISIBLE
-        progressBar.visibility = View.GONE
-        lytNoConnection.visibility = View.VISIBLE
-    }
-
+    /** Al actualizar, la lista anterior sigue visible; solo se reemplaza si la carga funciona. */
     private fun cargarProductos() {
-        mostrarCargando()
+        if (fullList.isEmpty()) estado.cargando("Cargando artículos…")
         ApiService.fetchProductos(
             onResult = { productos ->
                 cachedProductos = productos
-                fullList = productos
-                if (productos.isEmpty()) {
-                    mostrarVacioConTexto()
-                } else {
-                    mostrarProductos(productos)
+                if (view != null) {
+                    swipeRefresh.isRefreshing = false
+                    usar(productos)
                 }
             },
-            onError = { _ ->
-                mostrarVacioConTexto()
+            onError = {
+                if (view != null) {
+                    swipeRefresh.isRefreshing = false
+                    if (fullList.isEmpty()) estado.sinConexion("No se pudieron cargar los artículos")
+                    else Snackbar.make(requireView(), "No se pudo actualizar. Ves la última lista cargada.", Snackbar.LENGTH_LONG).show()
+                }
             }
         )
     }
 
-    private fun mostrarProductos(productos: List<ItemProducto>) {
-        swipeRefresh.visibility = View.VISIBLE
-        lytEmpty.visibility = View.GONE
-        swipeRefresh.isRefreshing = false
-        recyclerView.adapter = ProductosAdapter(productos.toMutableList())
+    private fun usar(productos: List<ItemProducto>) {
+        fullList = productos
+        buscador = Buscador(productos) { "${it.nombre} ${it.codArticulo}" }
+        mostrarProductos()
+    }
+
+    private fun mostrarProductos() {
+        if (fullList.isEmpty()) {
+            estado.vacia("Sin artículos", "No hay artículos disponibles para tu ruta.")
+            return
+        }
+        val visibles = if (consultaActual.isBlank()) fullList else buscador.buscar(consultaActual)
+        if (visibles.isEmpty()) {
+            estado.sinResultados(consultaActual)
+            return
+        }
+        estado.mostrarLista()
+        recyclerView.adapter = ProductosAdapter(visibles.toMutableList())
     }
 }

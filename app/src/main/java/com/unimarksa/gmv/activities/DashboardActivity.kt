@@ -214,6 +214,7 @@ class DashboardActivity : AppCompatActivity() {
     private fun openSearch() {
         isSearchOpen = true
         toolbar.title = ""
+        etToolbarSearch.hint = if (viewPager.currentItem == 1) "Buscar cliente o código" else "Buscar artículo o código"
         lytSearchMode.visibility = View.VISIBLE
         etToolbarSearch.requestFocus()
         (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
@@ -227,7 +228,9 @@ class DashboardActivity : AppCompatActivity() {
         toolbar.title = getTabTitle(viewPager.currentItem)
         (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
             ?.hideSoftInputFromWindow(etToolbarSearch.windowToken, 0)
-        notifySearch("")
+        // Se limpian todas las pestañas: al cambiar de una a otra, la anterior quedaba filtrada
+        val adapter = viewPager.adapter as ViewPagerAdapter
+        for (i in 0 until adapter.count) (adapter.fragmentEn(i) as? Searchable)?.onSearchQuery("")
     }
 
     private fun attachScrollBehavior(position: Int, intentos: Int = 0) {

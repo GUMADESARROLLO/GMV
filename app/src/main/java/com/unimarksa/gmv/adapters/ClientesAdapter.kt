@@ -2,18 +2,10 @@ package com.unimarksa.gmv.adapters
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.RippleDrawable
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.cardview.widget.CardView
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.activities.ClienteDetailActivity
@@ -33,20 +25,15 @@ class ClientesAdapter(
     private val formato = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val card: CardView = view as CardView
         val clientName: TextView = view.findViewById(R.id.client_name)
         val clientDir: TextView = view.findViewById(R.id.client_dir)
         val tvDisponible: TextView = view.findViewById(R.id.id_cliente_disponible)
         val tvSaldo: TextView = view.findViewById(R.id.id_cliente_saldo)
         val tvLimite: TextView = view.findViewById(R.id.id_cliente_limite)
-        val ivAvatar: ImageView = view.findViewById(R.id.id_moroso_img)
         val tvMoroso: TextView = view.findViewById(R.id.id_lyt_moroso)
-        val ivPlan: ImageView = view.findViewById(R.id.id_img_plan)
-        val lytPin: View = view.findViewById(R.id.id_lyt_pin)
-        val btnVerificacion: ImageView = view.findViewById(R.id.btn_verificacion)
-        val tvCodigo: TextView = view.findViewById(R.id.id_cliente_codigo)
-        val lytParent: LinearLayout = view.findViewById(R.id.lyt_parent)
         val tvCarrito: TextView = view.findViewById(R.id.tv_carrito_cliente)
+
+        init { view.clipToOutline = true } // el efecto al tocar respeta las esquinas
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -57,21 +44,16 @@ class ClientesAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-        holder.clientName.text = "${item.codCliente} - ${item.nombre}"
-        holder.clientDir.text = item.direccion
+        val nombre = OrdenesAdapter.nombreCliente(item.nombre).ifBlank { item.nombre }
+        holder.clientName.text = "${item.codCliente} - $nombre"
+        holder.clientDir.text = item.direccion.trim()
+        holder.clientDir.visibility = if (item.direccion.isBlank()) View.GONE else View.VISIBLE
         holder.tvDisponible.text = "C$ ${formatNumero(item.disponible)}"
         holder.tvSaldo.text = "C$ ${formatNumero(item.saldo)}"
         holder.tvLimite.text = "C$ ${formatNumero(item.limite)}"
-        holder.tvCodigo.text = item.codCliente
 
         val esMoroso = item.moroso.equals("S", ignoreCase = true) || item.moroso == "1" || item.moroso.equals("SI", ignoreCase = true)
         holder.tvMoroso.visibility = if (esMoroso) View.VISIBLE else View.GONE
-
-        if (esMoroso) {
-            setSelectableBackground(holder.lytParent, R.color.mora_danger_bg)
-        } else {
-            holder.lytParent.background = null
-        }
 
         val carrito = carritos[item.codCliente]
         if (carrito != null) {
@@ -81,6 +63,14 @@ class ClientesAdapter(
             holder.tvCarrito.visibility = View.VISIBLE
         } else {
             holder.tvCarrito.visibility = View.GONE
+        }
+
+        holder.itemView.contentDescription = buildString {
+            append(nombre)
+            if (esMoroso) append(", moroso")
+            append(". Código ${item.codCliente}. ")
+            if (carrito != null) append(holder.tvCarrito.contentDescription).append(". ")
+            append("Disponible ${holder.tvDisponible.text}. Saldo ${holder.tvSaldo.text}. Límite ${holder.tvLimite.text}")
         }
 
         holder.itemView.setOnClickListener {
@@ -115,14 +105,5 @@ class ClientesAdapter(
             dias == 1 -> "ayer"
             else -> "hace $dias días"
         }
-    }
-
-    private fun setSelectableBackground(view: View, baseColorResId: Int) {
-        val baseColor = ContextCompat.getColor(context, baseColorResId)
-        val typedValue = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.colorControlHighlight, typedValue, true)
-        val rippleColor = ColorStateList.valueOf(typedValue.data)
-        val rippleDrawable = RippleDrawable(rippleColor, ColorDrawable(baseColor), null)
-        view.background = rippleDrawable
     }
 }
