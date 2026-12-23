@@ -356,14 +356,20 @@ class ProductDetailActivity : AppCompatActivity() {
             else "Bonificado $aplicado aplicado"
         }
 
-        // Validación en línea: existencia (el dato ya está arriba, junto al precio)
+        // Supera la existencia (el dato ya está arriba, junto al precio): el campo se pone rojo
         val excede = qty > stock
-        binding.tvErrorCantidad.visibility = if (excede || stock <= 0) View.VISIBLE else View.GONE
-        binding.tvErrorCantidad.text = if (stock <= 0) "Sin existencia para pedir"
-            else "Supera la existencia (${fmtCantidad.format(stock)} $und)"
+        val error = excede || stock <= 0
         binding.campoCantidad.setBackgroundResource(
-            if (excede || stock <= 0) R.drawable.bg_campo_monto else R.drawable.bg_campo_monto_activo
+            if (error) R.drawable.bg_campo_monto_error else R.drawable.bg_campo_monto_activo
         )
+        binding.tvCantidad.setTextColor(ContextCompat.getColor(this, if (error) R.color.umk_danger else R.color.umk_ink))
+        binding.tvUndCantidad.setTextColor(ContextCompat.getColor(this, if (error) R.color.umk_danger else R.color.umk_ink_muted))
+        // El color no se escucha: TalkBack sí dice el motivo
+        binding.tvCantidad.contentDescription = when {
+            stock <= 0 -> "$entrada $und, sin existencia para pedir"
+            excede -> "$entrada $und, supera la existencia de ${fmtCantidad.format(stock)}"
+            else -> "$entrada $und"
+        }
         val valido = qty > 0 && !excede
         binding.btnAdd.isEnabled = valido
         binding.btnAdd.alpha = if (valido) 1f else 0.5f

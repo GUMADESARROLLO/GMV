@@ -261,15 +261,6 @@
                     </LinearLayout>
 
                     <!-- Solo aparece si la cantidad supera la existencia -->
-                    <TextView
-                        android:id="@+id/tvErrorCantidad"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:accessibilityLiveRegion="polite"
-                        android:textColor="@color/umk_danger"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
                 </LinearLayout>
 
                 <!-- Bonificados: al pedir se eligen aquí; en consulta son informativos -->
