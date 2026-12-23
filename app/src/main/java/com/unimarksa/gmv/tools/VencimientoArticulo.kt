@@ -2,12 +2,11 @@ package com.unimarksa.gmv.tools
 
 import androidx.annotation.ColorRes
 import com.unimarksa.gmv.R
-import java.util.Locale
 
 /**
  * Fecha de vencimiento de un artículo de get_recent. El campo "Vencimiento" (true/false) dice si
  * se puede mostrar; la fecha viene dentro del HTML de product_description ("Fecha de Venc.: 31/12/2027").
- * Los días que faltan los calcula la API (Dias_vencimiento); el teléfono solo los muestra.
+ * Los días (Dias_vencimiento) y el texto (Texto_vencimiento) los arma la API; el teléfono solo los muestra.
  */
 object VencimientoArticulo {
 
@@ -22,25 +21,12 @@ object VencimientoArticulo {
         return FECHA.find(descripcion.orEmpty())?.value.orEmpty()
     }
 
-    /** Para la lista: "Vence en 45 días". Si la API no envía los días, la fecha. */
-    fun corto(fecha: String, dias: Int?): String = when {
-        dias == null -> "Vence $fecha"
-        dias == 0 -> "Vence hoy"
-        dias > 0 -> "Vence en ${plural(dias)}"
-        else -> "Venció hace ${plural(-dias)}"
-    }
-
-    /** Para el detalle: "Vence 05/02/2027 · faltan 44 días". */
-    fun completo(fecha: String, dias: Int?): String = when {
+    /** El texto que arma la API; si aún no lo envía, solo la fecha. */
+    fun texto(fecha: String, deApi: String): String = when {
         fecha.isEmpty() -> "Sin fecha de vencimiento"
-        dias == null -> "Vence $fecha"
-        dias == 0 -> "Vence hoy, $fecha"
-        dias == 1 -> "Vence $fecha · falta 1 día"
-        dias > 1 -> "Vence $fecha · faltan ${plural(dias)}"
-        else -> "Venció $fecha · hace ${plural(-dias)}"
+        deApi.isNotEmpty() -> deApi
+        else -> "Vence $fecha"
     }
-
-    private fun plural(n: Int) = if (n == 1) "1 día" else String.format(Locale.US, "%,d días", n)
 
     /** Rojo si ya venció, ámbar si está próximo, gris si no. */
     @ColorRes

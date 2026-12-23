@@ -154,7 +154,7 @@ class ProductDetailActivity : AppCompatActivity() {
         val fecha = item.vencimiento
         binding.tvVencimiento.visibility = if (fecha == null) View.GONE else View.VISIBLE
         if (fecha == null) return
-        binding.tvVencimiento.text = VencimientoArticulo.completo(fecha, item.diasVencimiento)
+        binding.tvVencimiento.text = VencimientoArticulo.texto(fecha, item.textoVencimiento)
         binding.tvVencimiento.setTextColor(ContextCompat.getColor(this, VencimientoArticulo.color(item.diasVencimiento)))
     }
 

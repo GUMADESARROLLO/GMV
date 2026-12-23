@@ -64,10 +64,10 @@ class ProductosAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.productName.text = item.nombre
-        // Código y, si la API lo permite, el vencimiento en la misma línea
+        // Código y, si la API lo permite, el vencimiento en la línea de abajo
         val vence = item.vencimiento?.takeIf { it.isNotEmpty() }
-        holder.idSku.text = if (vence == null) item.codArticulo else SpannableStringBuilder("${item.codArticulo} · ").append(
-            VencimientoArticulo.corto(vence, item.diasVencimiento),
+        holder.idSku.text = if (vence == null) item.codArticulo else SpannableStringBuilder("${item.codArticulo}\n").append(
+            VencimientoArticulo.texto(vence, item.textoVencimiento),
             ForegroundColorSpan(ContextCompat.getColor(holder.itemView.context, VencimientoArticulo.color(item.diasVencimiento))),
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
@@ -90,7 +90,7 @@ class ProductosAdapter(
             append(item.nombre).append(". Precio ").append(holder.productPrice.text)
             append(if (sinExistencia) ". Sin existencia" else ". Existencia $cantidadFormateada ${item.und.orEmpty()}")
             if (partes.isNotEmpty()) append(". Bonifica ").append(partes.joinToString(", "))
-            if (vence != null) append(". ").append(VencimientoArticulo.completo(vence, item.diasVencimiento))
+            if (vence != null) append(". ").append(VencimientoArticulo.texto(vence, item.textoVencimiento))
             append(". Código ").append(item.codArticulo)
         }
 

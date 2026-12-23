@@ -129,7 +129,8 @@ object ApiService {
                         opt("Vencimiento") ?: opt("vencimiento") ?: opt("VENCIMIENTO"),
                         opt("product_description")
                     ),
-                    diasVencimiento = opt("Dias_vencimiento")?.trim()?.toIntOrNull()
+                    diasVencimiento = opt("Dias_vencimiento")?.trim()?.toIntOrNull(),
+                    textoVencimiento = opt("Texto_vencimiento")?.trim().orEmpty()
                 )
             )
         }
