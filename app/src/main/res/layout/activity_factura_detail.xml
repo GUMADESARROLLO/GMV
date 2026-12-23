@@ -289,12 +289,11 @@
                     tools:visibility="visible" />
             </LinearLayout>
 
-            <!-- Lista agrupada: una tarjeta, filas separadas por línea -->
+            <!-- Una tarjeta por artículo -->
             <LinearLayout
                 android:id="@+id/lyt_articulos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_tarjeta_perfil"
                 android:orientation="vertical"
                 android:visibility="gone"
                 tools:visibility="visible">

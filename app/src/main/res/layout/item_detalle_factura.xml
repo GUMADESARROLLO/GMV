@@ -1,117 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Artículo de una factura, fila de la lista agrupada (la tarjeta la pone el contenedor):
-     descripción (título de la fila), código, y abajo total de la línea (+ unitario) a la izquierda
-     y cantidad a la derecha. Bonificados: "Bonificado" en verde en lugar del total. -->
+<!-- Artículo de una factura, con el mismo diseño de la lista de Artículos (item_productos): foto a todo el
+     alto · descripción · código; precio unitario; abajo cantidad a la izquierda y total de la línea a la derecha.
+     Los bonificados llevan una etiqueta en lugar del total. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/lyt_parent"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/bg_tarjeta_perfil"
+    android:baselineAligned="false"
+    android:minHeight="132dp"
+    android:orientation="horizontal">
 
-    <!-- Divisor con la fila anterior (oculto en la primera) -->
-    <View
-        android:id="@+id/div_articulo"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="84dp"
+    <ImageView
+        android:id="@+id/iv_imagen"
+        android:layout_width="112dp"
+        android:layout_height="match_parent"
         android:background="@color/umk_line"
-        android:importantForAccessibility="no" />
+        android:importantForAccessibility="no"
+        android:scaleType="centerInside" />
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="12dp">
+        android:layout_gravity="center_vertical"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:padding="14dp">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            app:cardBackgroundColor="@color/umk_mist"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
+        <TextView
+            android:id="@+id/tv_descripcion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ESPIRONOLACTONA 25 MG TABLETAS RECUBIERTAS 30/CAJA"
+            android:textColor="@color/umk_ink"
+            android:textFontWeight="600"
+            android:textSize="15sp" />
 
-            <ImageView
-                android:id="@+id/iv_imagen"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no"
-                android:scaleType="centerCrop"
-                android:src="@drawable/ic_placeholder_product" />
-        </com.google.android.material.card.MaterialCardView>
+        <TextView
+            android:id="@+id/tv_articulo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="15010101"
+            android:textColor="@color/umk_ink_muted"
+            android:textFontWeight="400"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tv_precio_unitario"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="C$ 0.00 c/u"
+            android:textColor="@color/umk_ink_muted"
+            android:textFontWeight="400"
+            android:textSize="13sp" />
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tv_descripcion"
-                android:layout_width="match_parent"
+                android:id="@+id/tv_cantidad"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.05"
-                android:text="ESPIRONOLACTONA 25 MG TABLETAS RECUBIERTAS 30/CAJA"
-                android:textColor="@color/umk_ink"
+                android:layout_weight="1"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="0 und"
+                android:textColor="@color/umk_royal"
                 android:textFontWeight="600"
                 android:textSize="15sp" />
 
             <TextView
-                android:id="@+id/tv_articulo"
+                android:id="@+id/tv_total_linea"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginStart="8dp"
                 android:fontFeatureSettings="tnum"
-                android:text="15010101"
-                android:textColor="@color/umk_ink_muted"
-                android:textSize="13sp" />
+                android:maxLines="1"
+                android:text="C$ 0.00"
+                android:textColor="@color/umk_success"
+                android:textFontWeight="700"
+                android:textSize="17sp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="bottom"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <!-- Total de la línea o "Bonificado" (verde) -->
-                    <TextView
-                        android:id="@+id/tv_total_linea"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="C$ 0.00"
-                        android:textColor="@color/umk_ink"
-                        android:textFontWeight="600"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:id="@+id/tv_precio_unitario"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:text="C$ 0.00 c/u"
-                        android:textColor="@color/umk_ink_muted"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tv_cantidad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFeatureSettings="tnum"
-                    android:text="0 und"
-                    android:textColor="@color/umk_ink_soft"
-                    android:textSize="14sp" />
-            </LinearLayout>
+            <include
+                android:id="@+id/tag_bonificado"
+                layout="@layout/item_bonificado_tag"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
