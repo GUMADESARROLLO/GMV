@@ -67,8 +67,8 @@ class ProductosAdapter(
         // Código y, si la API lo permite, el vencimiento en la misma línea
         val vence = item.vencimiento?.takeIf { it.isNotEmpty() }
         holder.idSku.text = if (vence == null) item.codArticulo else SpannableStringBuilder("${item.codArticulo} · ").append(
-            VencimientoArticulo.texto(vence),
-            ForegroundColorSpan(ContextCompat.getColor(holder.itemView.context, VencimientoArticulo.color(vence))),
+            VencimientoArticulo.corto(vence, item.diasVencimiento),
+            ForegroundColorSpan(ContextCompat.getColor(holder.itemView.context, VencimientoArticulo.color(item.diasVencimiento))),
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
         val cantidadFormateada = formatNumero(item.cantidad)
@@ -90,7 +90,7 @@ class ProductosAdapter(
             append(item.nombre).append(". Precio ").append(holder.productPrice.text)
             append(if (sinExistencia) ". Sin existencia" else ". Existencia $cantidadFormateada ${item.und.orEmpty()}")
             if (partes.isNotEmpty()) append(". Bonifica ").append(partes.joinToString(", "))
-            if (vence != null) append(". ").append(VencimientoArticulo.texto(vence))
+            if (vence != null) append(". ").append(VencimientoArticulo.completo(vence, item.diasVencimiento))
             append(". Código ").append(item.codArticulo)
         }
 

@@ -14,5 +14,7 @@ data class ItemProducto(
     val imagenUrl: String? = null,
     val imagenResource: Int? = null,
     /** Vencimiento dd/MM/yyyy; "" si no tiene fecha; null si la API indica no mostrarlo. */
-    val vencimiento: String? = null
+    val vencimiento: String? = null,
+    /** Días para vencer calculados por la API (negativo = ya venció); null si no los envía. */
+    val diasVencimiento: Int? = null
 ) : Serializable

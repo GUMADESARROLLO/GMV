@@ -128,7 +128,8 @@ object ApiService {
                     vencimiento = VencimientoArticulo.leer(
                         opt("Vencimiento") ?: opt("vencimiento") ?: opt("VENCIMIENTO"),
                         opt("product_description")
-                    )
+                    ),
+                    diasVencimiento = opt("Dias_vencimiento")?.trim()?.toIntOrNull()
                 )
             )
         }
