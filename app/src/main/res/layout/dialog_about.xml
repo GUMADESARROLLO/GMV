@@ -1,75 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Acerca de GMV: logo, qué es la app, versión y uso. El aviso "Servidor de pruebas" solo aparece si la
+     app no apunta a producción (lo decide PerfilFragment). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="280dp"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white"
+    android:background="@drawable/bg_tarjeta_perfil"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="0dp">
+    android:paddingHorizontal="22dp"
+    android:paddingTop="28dp"
+    android:paddingBottom="20dp">
 
-    <LinearLayout
+    <ImageView
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:gravity="center_vertical|end"
-        android:paddingEnd="8dp">
+        android:layout_height="80dp"
+        android:contentDescription="Unimark 20 años"
+        android:scaleType="fitCenter"
+        android:src="@drawable/logo_unimark_20" />
 
-        <ImageButton
-            android:id="@+id/bt_close"
-            android:contentDescription="Cerrar"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:scaleType="center"
-            android:src="@drawable/ic_close"
-            android:tint="@color/grey_20" />
-
-    </LinearLayout>
-
-    <LinearLayout
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:accessibilityHeading="true"
         android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingBottom="24dp">
+        android:text="Gestión Móvil de Ventas"
+        android:textColor="@color/umk_ink"
+        android:textFontWeight="700"
+        android:textSize="20sp" />
 
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:adjustViewBounds="true"
-            android:contentDescription="Unimark 20 años"
-            android:scaleType="fitCenter"
-            android:src="@drawable/logo_unimark_20" />
+    <TextView
+        android:id="@+id/tv_version"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:text="Versión 3.27.01"
+        android:textColor="@color/umk_ink_muted"
+        android:textSize="14sp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Gestor Movil de venta"
-            android:textColor="@color/grey_90"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+    <!-- Solo si la app no apunta a producción -->
+    <TextView
+        android:id="@+id/tv_servidor_pruebas"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_icono_tile"
+        android:backgroundTint="@color/status_pending_bg"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:text="Servidor de pruebas"
+        android:textColor="@color/status_pending_text"
+        android:textFontWeight="600"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tv_version"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Version 3.10.1"
-            android:textColor="@color/grey_40"
-            android:textSize="14sp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center"
+        android:lineSpacingMultiplier="1.2"
+        android:text="@string/about_text"
+        android:textColor="@color/umk_ink_soft"
+        android:textSize="15sp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:autoLink="web"
-            android:gravity="center"
-            android:text="@string/about_text"
-            android:textColor="@color/grey_80"
-            android:textSize="16sp" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="@string/about_uso"
+        android:textColor="@color/umk_ink_muted"
+        android:textSize="13sp" />
 
-
-    </LinearLayout>
-
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/bt_close"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="20dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="Cerrar"
+        android:textAllCaps="false"
+        android:textColor="@color/umk_paper"
+        android:textFontWeight="600"
+        android:textSize="16sp"
+        app:backgroundTint="@color/umk_royal"
+        app:cornerRadius="14dp" />
 </LinearLayout>

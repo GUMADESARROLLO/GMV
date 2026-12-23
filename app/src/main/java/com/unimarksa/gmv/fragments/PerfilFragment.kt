@@ -2,7 +2,6 @@ package com.unimarksa.gmv.fragments
 
 import android.app.Dialog
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -13,6 +12,7 @@ import android.view.Window
 import android.widget.TextView
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
+import com.unimarksa.gmv.BuildConfig
 import com.unimarksa.gmv.R
 import com.unimarksa.gmv.activities.LoginActivity
 import com.unimarksa.gmv.activities.MedicalDashboardActivity
@@ -25,6 +25,10 @@ import com.unimarksa.gmv.tools.Config
 import com.unimarksa.gmv.tools.SessionManager
 
 class PerfilFragment : Fragment() {
+
+    companion object {
+        private val SERVIDORES_PRODUCCION = setOf("apps.gumacorp.com", "visita.unimarksa.com")
+    }
 
     private lateinit var nestedScroll: NestedScrollView
 
@@ -86,19 +90,23 @@ class PerfilFragment : Fragment() {
         dialog.setCancelable(true)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
 
-        val versionName = try {
-            requireContext().packageManager.getPackageInfo(
-                requireContext().packageName, 0
-            ).versionName ?: "?"
-        } catch (_: PackageManager.NameNotFoundException) {
-            "?"
-        }
-
         dialog.findViewById<TextView>(R.id.tv_version).text =
-            "Versi\u00f3n $versionName | ${Config.BASE_URL}"
+            "Versión ${BuildConfig.VERSION_NAME}"
+
+        // La dirección solo interesa cuando la app NO apunta a producción
+        val dePruebas = listOf(Config.BASE_URL, Config.BASE_AWS, Config.VisitaMedica)
+            .filter { android.net.Uri.parse(it).host !in SERVIDORES_PRODUCCION }
+        dialog.findViewById<TextView>(R.id.tv_servidor_pruebas).apply {
+            visibility = if (dePruebas.isEmpty()) View.GONE else View.VISIBLE
+            text = "Servidor de pruebas\n${dePruebas.joinToString("\n")}"
+        }
 
         dialog.findViewById<View>(R.id.bt_close).setOnClickListener { dialog.dismiss() }
 
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.88f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
         dialog.show()
     }
 }
