@@ -12,5 +12,7 @@ data class ItemProducto(
     val oferta: String? = null,
     val bonificado: String? = null,
     val imagenUrl: String? = null,
-    val imagenResource: Int? = null
+    val imagenResource: Int? = null,
+    /** Vencimiento dd/MM/yyyy; "" si no tiene fecha; null si la API indica no mostrarlo. */
+    val vencimiento: String? = null
 ) : Serializable

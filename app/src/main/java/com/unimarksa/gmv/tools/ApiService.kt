@@ -124,7 +124,11 @@ object ApiService {
                     precio = price,
                     oferta = status,
                     bonificado = bonificado,
-                    imagenUrl = imageUrl
+                    imagenUrl = imageUrl,
+                    vencimiento = VencimientoArticulo.leer(
+                        opt("Vencimiento") ?: opt("vencimiento") ?: opt("VENCIMIENTO"),
+                        opt("product_description")
+                    )
                 )
             )
         }

@@ -25,6 +25,7 @@ import com.unimarksa.gmv.R
 import com.unimarksa.gmv.databinding.ActivityProductDetailBinding
 import com.unimarksa.gmv.models.ItemProducto
 import com.unimarksa.gmv.tools.CartManager
+import com.unimarksa.gmv.tools.VencimientoArticulo
 import java.io.File
 import java.io.FileOutputStream
 import java.text.DecimalFormat
@@ -107,6 +108,7 @@ class ProductDetailActivity : AppCompatActivity() {
         binding.tvUndCantidad.text = unidad(item)
 
         pintarExistencia(item)
+        pintarVencimiento(item)
 
         Picasso.get()
             .load(item.imagenUrl)
@@ -145,6 +147,16 @@ class ProductDetailActivity : AppCompatActivity() {
         )
         binding.productQuantity.contentDescription =
             if (stock <= 0) "Agotado" else "Existencia: ${fmtMonto.format(stock)} ${unidad(item)}"
+    }
+
+    /** Solo si la API lo permite para este artículo (campo Vencimiento). */
+    private fun pintarVencimiento(item: ItemProducto) {
+        val fecha = item.vencimiento
+        binding.tvVencimiento.visibility = if (fecha == null) View.GONE else View.VISIBLE
+        if (fecha == null) return
+        val faltan = VencimientoArticulo.faltan(fecha)
+        binding.tvVencimiento.text = VencimientoArticulo.texto(fecha) + (faltan?.let { " · $it" } ?: "")
+        binding.tvVencimiento.setTextColor(ContextCompat.getColor(this, VencimientoArticulo.color(fecha)))
     }
 
     /** Consulta: solo el aviso abajo. Pedido: cantidad, total, teclado y botón en el contenido. */

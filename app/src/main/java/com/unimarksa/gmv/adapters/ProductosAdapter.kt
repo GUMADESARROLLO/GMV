@@ -1,6 +1,9 @@
 package com.unimarksa.gmv.adapters
 
 import android.content.Intent
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +16,7 @@ import com.unimarksa.gmv.activities.ProductDetailActivity
 import com.unimarksa.gmv.models.ItemProducto
 import com.unimarksa.gmv.tools.Buscador
 import com.unimarksa.gmv.tools.FotoProducto
+import com.unimarksa.gmv.tools.VencimientoArticulo
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -60,7 +64,13 @@ class ProductosAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
         holder.productName.text = item.nombre
-        holder.idSku.text = item.codArticulo
+        // Código y, si la API lo permite, el vencimiento en la misma línea
+        val vence = item.vencimiento?.takeIf { it.isNotEmpty() }
+        holder.idSku.text = if (vence == null) item.codArticulo else SpannableStringBuilder("${item.codArticulo} · ").append(
+            VencimientoArticulo.texto(vence),
+            ForegroundColorSpan(ContextCompat.getColor(holder.itemView.context, VencimientoArticulo.color(vence))),
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
         val cantidadFormateada = formatNumero(item.cantidad)
         holder.idCantItem.text = if (!item.und.isNullOrBlank()) "$cantidadFormateada [${item.und}]" else cantidadFormateada
         // Sin existencia: rojo, igual que en el detalle
@@ -80,6 +90,7 @@ class ProductosAdapter(
             append(item.nombre).append(". Precio ").append(holder.productPrice.text)
             append(if (sinExistencia) ". Sin existencia" else ". Existencia $cantidadFormateada ${item.und.orEmpty()}")
             if (partes.isNotEmpty()) append(". Bonifica ").append(partes.joinToString(", "))
+            if (vence != null) append(". ").append(VencimientoArticulo.texto(vence))
             append(". Código ").append(item.codArticulo)
         }
 

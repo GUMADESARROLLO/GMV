@@ -143,38 +143,58 @@
                 android:elevation="2dp"
                 android:gravity="center_vertical"
                 android:minHeight="72dp"
-                android:orientation="horizontal"
+                android:orientation="vertical"
                 android:padding="14dp">
 
-                <TextView
-                    android:id="@+id/productPrice"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_stock"
-                    android:fontFeatureSettings="tnum"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="5dp"
-                    android:text="C$ 250.00"
-                    android:textColor="@color/mora_ok"
-                    android:textFontWeight="700"
-                    android:textSize="26sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
+                    <TextView
+                        android:id="@+id/productPrice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_stock"
+                        android:fontFeatureSettings="tnum"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:text="C$ 250.00"
+                        android:textColor="@color/mora_ok"
+                        android:textFontWeight="700"
+                        android:textSize="26sp" />
+
+                    <TextView
+                        android:id="@+id/productQuantity"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="end"
+                        android:maxLines="1"
+                        android:text="0.00 [CJA]"
+                        android:textColor="@color/umk_royal"
+                        android:textFontWeight="700"
+                        android:textSize="20sp"
+                        app:autoSizeMaxTextSize="20sp"
+                        app:autoSizeMinTextSize="13sp"
+                        app:autoSizeTextType="uniform" />
+                </LinearLayout>
+
+                <!-- Vencimiento: solo si la API lo permite (campo Vencimiento de get_recent) -->
                 <TextView
-                    android:id="@+id/productQuantity"
-                    android:layout_width="0dp"
+                    android:id="@+id/tvVencimiento"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
+                    android:layout_marginTop="10dp"
                     android:fontFeatureSettings="tnum"
-                    android:gravity="end"
-                    android:maxLines="1"
-                    android:text="0.00 [CJA]"
-                    android:textColor="@color/umk_royal"
-                    android:textFontWeight="700"
-                    android:textSize="20sp"
-                    app:autoSizeMaxTextSize="20sp"
-                    app:autoSizeMinTextSize="13sp"
-                    app:autoSizeTextType="uniform" />
+                    android:text="Vence 31/12/2027"
+                    android:textColor="@color/umk_ink_muted"
+                    android:textFontWeight="600"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- Tarjeta blanca: el teclado (teclas gris claro) contrasta sobre el blanco como en la hoja anterior.
@@ -259,8 +279,6 @@
                             android:textColor="@color/umk_ink_muted"
                             android:textSize="15sp" />
                     </LinearLayout>
-
-                    <!-- Solo aparece si la cantidad supera la existencia -->
                 </LinearLayout>
 
                 <!-- Bonificados: al pedir se eligen aquí; en consulta son informativos -->
